@@ -12,7 +12,10 @@ export default async function DashboardPage() {
     <main className="dashboard-shell">
       <header className="dashboard-nav">
         <p className="brand-name">Trimmer</p>
-        <form action={logout}><button className="secondary-button" type="submit">Sign out</button></form>
+        <nav className="assessment-nav" aria-label="Dashboard navigation">
+          <a className="secondary-button" href="/assessment">Grooming assessment</a>
+          <form action={logout}><button className="secondary-button" type="submit">Sign out</button></form>
+        </nav>
       </header>
       <p className="dashboard-welcome">Welcome, {user.firstName} · Signed in with {user.authProvider}</p>
       <ProfileManager profile={user} assessments={assessments} />

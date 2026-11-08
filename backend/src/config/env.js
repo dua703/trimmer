@@ -5,6 +5,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   MONGODB_URI: z.string().min(1),
   CORS_ORIGIN: z.string().url().optional().or(z.literal("")),
+  AI_SERVICE_URL: z.string().url().default("http://127.0.0.1:8000"),
+  AI_SERVICE_API_KEY: z.string().optional().default(""),
   JWT_SECRET: z.string().min(32),
   OAUTH_STATE_SECRET: z.string().min(32),
   RECOVERY_KEY_SECRET: z.string().min(32),

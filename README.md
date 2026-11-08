@@ -21,6 +21,51 @@ characters and include a letter, a number, and a special character.
 6. The API runs at `http://localhost:3000`; the frontend runs at
    `http://localhost:3001`.
 
+## AI grooming assessments
+
+The `/assessment` page supports both the existing self-reported questionnaire
+and optional image analysis for skin, hair, and beard. To enable image analysis:
+
+1. Install Python 3.11 and create a virtual environment in `trimmer-ai`.
+2. Install CPU-only PyTorch and the remaining AI requirements:
+
+   ```powershell
+   cd trimmer-ai
+   py -3.11 -m venv venv
+   .\venv\Scripts\Activate.ps1
+   python -m pip install --upgrade pip
+   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+   pip install -r requirements.txt
+   ```
+
+3. Start the Python service in that terminal:
+
+   ```powershell
+   python -m uvicorn app:app --host 127.0.0.1 --port 8000
+   ```
+
+4. Start the Node.js backend and Next.js frontend as described above. The
+   backend connects to `AI_SERVICE_URL` (default `http://127.0.0.1:8000`). To
+   protect the internal service with a shared key, set `AI_SERVICE_API_KEY`
+   to the same value in the backend environment and the Python service
+   environment.
+
+The models download from their public Hugging Face repositories on first use
+and are cached under `trimmer-ai/models/huggingface/`; the model revisions are
+pinned in `trimmer-ai/app.py`. Hair and beard model weights require several
+hundred megabytes of disk space. Images are limited to 5 MB each and require
+explicit user consent. They are processed temporarily and not retained; only
+predictions and model revision metadata are saved to the signed-in user's
+assessment history. Hair and beard photos should be separate images.
+
+The acne model estimates five visible acne labels and is not clinically
+validated; results may be unreliable across people, skin tones, lighting, and
+cameras. The hair model estimates hair texture only. The beard model detects
+beard presence only, not beard style; its reported 100% score came from just
+68 test images and is not a real-world guarantee. Model confidence is not
+real-world accuracy, and none of these estimates are a medical diagnosis or
+treatment recommendation.
+
 Configure an OAuth **Web application** client in Google Cloud Console and add the exact value of
 `GOOGLE_REDIRECT_URI` (by default
 `http://localhost:3000/auth/google/callback`) under **Authorized redirect
@@ -65,13 +110,23 @@ local ports so they can run together without conflicts.
 | GET | `/profile/assessments` | List the signed-in user's assessment history |
 | POST | `/profile/assessments` | Save a skin, hair, grooming, or general assessment |
 | DELETE | `/profile/assessments/:assessmentId` | Delete one of the signed-in user's assessment records |
+| POST | `/assessments` | Save a manual, self-reported skin, hair, or beard assessment |
+| POST | `/assessments/analyze` | Analyze consented skin, hair, and/or beard images; save predictions only |
+| GET | `/assessments` | List the signed-in user's grooming assessments; supports `category`, `search`, and `limit` filters |
+| GET | `/assessments/statistics` | Get the signed-in user's grooming assessment counts |
+| GET | `/assessments/:assessmentId` | Get one of the signed-in user's grooming assessment records |
+| DELETE | `/assessments/:assessmentId` | Delete one of the signed-in user's grooming assessment records |
 | GET | `/health` | Health check |
 
 Assessment data is user-scoped and supports scores, structured results, summaries,
-and recommended routines. This module stores and displays assessment records;
-it does not include an AI assessment engine. Profile pictures are stored locally
+and recommended routines. Profile pictures are stored locally
 under `backend/uploads/avatars/`, excluded from version control, and served only through
 an authenticated API endpoint (or the frontend's same-origin image proxy).
+
+The Personal Grooming Assessment module at `/assessment` supports manual,
+self-reported skin, hair, and beard questionnaires, plus optional AI-assisted
+image estimates with saved prediction history. Images are not stored. AI
+estimates are for cosmetic exploration only and are not medical diagnoses.
 
 Registration accepts `firstName`, optional `middleName`, `lastName`, `username`,
 `email`, `password`, `confirmPassword`, and `dateOfBirth` (`YYYY-MM-DD`).
