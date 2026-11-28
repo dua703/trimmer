@@ -1,11 +1,9 @@
-# Install CPU-only PyTorch separately:
-# .\venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 transformers
 accelerate
 timm
-huggingface_hub
 pillow
-numpy
 fastapi
 python-multipart
-uvicorn[standard]
+httpx
+uvicorn
+mediapipe==0.10.21

@@ -17,14 +17,20 @@ const {
   hashPassword,
   makeRecoveryKeys,
   newSessionId,
+  newVerificationToken,
   oauthStateDigest,
   recoveryDigest,
+  verificationDigest,
   verifyPassword
 } = require("../utils/auth");
+const { sendVerificationEmail } = require("../services/mailer");
 const { createUniqueUsername } = require("../utils/username");
 const { isValidDateOfBirth, nameSchema, optionalNameSchema } = require("../utils/validation");
 
 const router = express.Router();
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const UNVERIFIED_ACCOUNT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const googleClient = new OAuth2Client(
   env.GOOGLE_CLIENT_ID || undefined,
   env.GOOGLE_CLIENT_SECRET || undefined,
@@ -43,6 +49,14 @@ const registrationLimiter = createSensitiveActionLimiter();
 const loginLimiter = createSensitiveActionLimiter();
 const recoveryLimiter = createSensitiveActionLimiter();
 const googleLimiter = createSensitiveActionLimiter();
+const resendVerificationLimiter = createSensitiveActionLimiter();
+const verifyEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many verification attempts. Try again later." }
+});
 const loginIdentifierSchema = z.string().trim().min(1).max(254);
 const registrationSchema = z.object({
   firstName: nameSchema,
@@ -95,9 +109,29 @@ function publicUser(user) {
     username: user.username,
     email: user.email,
     dateOfBirth: user.dateOfBirth,
-    authProvider: user.authProvider
+    authProvider: user.authProvider,
+    emailVerified: Boolean(user.emailVerified)
   };
 }
+
+function verificationLink(token) {
+  const link = new URL("/verify-email", env.FRONTEND_URL);
+  link.searchParams.set("token", token);
+  return link.toString();
+}
+
+/** Stores a fresh (hashed) token on the user document and returns the raw token. */
+function assignVerificationToken(user) {
+  const token = newVerificationToken();
+  const now = Date.now();
+  user.emailVerification = {
+    tokenHash: verificationDigest(token),
+    expiresAt: new Date(now + env.EMAIL_VERIFICATION_TTL_HOURS * 60 * 60 * 1000),
+    lastSentAt: new Date(now)
+  };
+  return token;
+}
+
 
 async function issueSession(user) {
   const sessionId = newSessionId();
@@ -136,6 +170,14 @@ async function signInWithGoogleClaims(claims) {
     throw error;
   }
 
+  // Someone may have registered (but never verified) this address with a password of
+  // their choosing. Google has now proven ownership, so discard that unverified
+  // account instead of inheriting its credentials and recovery keys.
+  if (user && !user.googleSubject && !user.emailVerified) {
+    await User.deleteOne({ _id: user._id });
+    user = null;
+  }
+
   if (!user) {
     const fullName = claims.name || claims.email.split("@")[0];
     const firstName = claims.given_name || fullName.split(/\s+/)[0] || "Google";
@@ -149,16 +191,35 @@ async function signInWithGoogleClaims(claims) {
       googleSubject: claims.sub,
       recoveryKeyDigests: [],
       recoveryKeysPending: true,
+      emailVerified: true,
+      emailVerifiedAt: new Date(),
       authProvider: "google"
     });
-  } else if (!user.googleSubject) {
-    user.googleSubject = claims.sub;
-    user.authProvider = user.authProvider === "local" ? "local+google" : user.authProvider;
-    await user.save();
+  } else {
+    let changed = false;
+    if (!user.googleSubject) {
+      user.googleSubject = claims.sub;
+      user.authProvider = user.authProvider === "local" ? "local+google" : user.authProvider;
+      changed = true;
+    }
+    if (!user.emailVerified) {
+      user.emailVerified = true;
+      user.emailVerifiedAt = new Date();
+      user.unverifiedExpiresAt = null;
+      changed = true;
+    }
+    if (changed) await user.save();
   }
 
   return user;
 }
+
+router.get("/providers", (_req, res) => {
+  res.json({
+    google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    emailVerification: true
+  });
+});
 
 router.post("/register", registrationLimiter, async (req, res, next) => {
   try {
@@ -172,7 +233,7 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
     }
 
     const recoveryKeys = makeRecoveryKeys();
-    const user = await User.create({
+    const user = new User({
       firstName: input.firstName,
       middleName: input.middleName,
       lastName: input.lastName,
@@ -181,11 +242,28 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
       dateOfBirth: new Date(`${input.dateOfBirth}T00:00:00.000Z`),
       passwordHash: await hashPassword(input.password),
       recoveryKeyDigests: recoveryKeys.map(recoveryDigest),
+      emailVerified: false,
+      unverifiedExpiresAt: new Date(Date.now() + UNVERIFIED_ACCOUNT_TTL_MS),
       authProvider: "local"
     });
+    const token = assignVerificationToken(user);
+    await user.save();
+
+    try {
+      await sendVerificationEmail(user, verificationLink(token));
+    } catch (mailError) {
+      console.error("Verification email failed:", mailError);
+      await User.deleteOne({ _id: user._id });
+      const error = new Error("We could not send the verification email. Check the address and try again.");
+      error.status = 503;
+      error.expose = true;
+      throw error;
+    }
 
     return res.status(201).json({
-      ...await issueSession(user),
+      requiresEmailVerification: true,
+      email,
+      message: "Account created. Check your email and confirm your address before signing in.",
       recoveryKeys,
       recoveryKeysNotice: "Save these five keys now. They are shown only once and each key can be reused."
     });
@@ -211,11 +289,96 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       return res.status(401).json({ error: "Invalid username/email or password." });
     }
 
+    if (!user.emailVerified) {
+      return res.status(403).json({
+        code: "email-not-verified",
+        email: user.email,
+        error: "Confirm your email address before signing in. Check your inbox for the verification link."
+      });
+    }
+
     return res.json(await issueSession(user));
   } catch (error) {
     return next(error);
   }
 });
+
+router.post("/verify-email", verifyEmailLimiter, async (req, res, next) => {
+  try {
+    const { token } = parse(z.object({
+      token: z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+    }), req.body);
+
+    // Atomic: a token can only be redeemed once.
+    const user = await User.findOneAndUpdate(
+      {
+        "emailVerification.tokenHash": verificationDigest(token),
+        "emailVerification.expiresAt": { $gt: new Date() }
+      },
+      {
+        $set: {
+          emailVerified: true,
+          emailVerifiedAt: new Date(),
+          unverifiedExpiresAt: null,
+          "emailVerification.tokenHash": null,
+          "emailVerification.expiresAt": null
+        }
+      },
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(400).json({
+        code: "invalid-token",
+        error: "This verification link is invalid or has expired."
+      });
+    }
+
+    return res.json({ message: "Email confirmed. You can now sign in.", email: user.email });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/resend-verification", resendVerificationLimiter, async (req, res, next) => {
+  try {
+    const { email } = parse(z.object({ email: z.string().trim().email().max(254) }), req.body);
+    const generic = {
+      message: "If that account exists and is not confirmed yet, a new verification email has been sent."
+    };
+
+    const user = await User.findOne({ email: email.toLowerCase() })
+      .select("+emailVerification.lastSentAt");
+
+    if (!user || user.emailVerified) {
+      return res.json(generic);
+    }
+
+    const lastSentAt = user.emailVerification?.lastSentAt;
+    if (lastSentAt && Date.now() - lastSentAt.getTime() < RESEND_COOLDOWN_MS) {
+      return res.status(429).json({ error: "Please wait a minute before requesting another email." });
+    }
+
+    const token = assignVerificationToken(user);
+    user.unverifiedExpiresAt = new Date(Date.now() + UNVERIFIED_ACCOUNT_TTL_MS);
+    await user.save();
+
+    try {
+      await sendVerificationEmail(user, verificationLink(token));
+    } catch (mailError) {
+      console.error("Verification email failed:", mailError);
+      const error = new Error("We could not send the verification email. Please try again shortly.");
+      error.status = 503;
+      error.expose = true;
+      throw error;
+    }
+
+    return res.json(generic);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 
 router.post("/google", googleLimiter, async (req, res, next) => {
   try {
@@ -400,5 +563,7 @@ router.post("/logout", authenticate, async (req, res, next) => {
     return next(error);
   }
 });
+
+router.signInWithGoogleClaims = signInWithGoogleClaims;
 
 module.exports = router;

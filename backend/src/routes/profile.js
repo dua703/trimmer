@@ -33,6 +33,7 @@ const avatarUpload = multer({
 const profileSchema = z.object({
   firstName: nameSchema,
   middleName: optionalNameSchema,
+  lastName: nameSchema,
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   dateOfBirth: z.string().refine(isValidDateOfBirth, "You must be at least 16 years old.").nullable(),
   gender: z.enum(["", "female", "male", "non-binary", "prefer-not-to-say", "self-described"]).default(""),
@@ -41,6 +42,14 @@ const profileSchema = z.object({
     hairType: z.enum(["straight", "wavy", "curly", "coily", "unsure"]),
     hairConcerns: z.string().trim().max(1000),
     beardStyle: z.string().trim().max(80),
+    faceShape: z.preprocess(
+      (value) => value === "" ? null : value,
+      z.enum(["Oval", "Round", "Square", "Heart", "Diamond", "Oblong"]).nullable().default(null)
+    ),
+    faceShapeAnalyzedAt: z.preprocess(
+      (value) => value === "" ? null : value,
+      z.string().datetime().nullable().default(null)
+    ),
     groomingPreferences: z.string().trim().max(1500),
     skinCareGoals: z.string().trim().max(1000),
     hairCareGoals: z.string().trim().max(1000),
@@ -98,6 +107,7 @@ function profileView(user) {
     gender: user.gender || "",
     profilePicture: user.profilePicture,
     authProvider: user.authProvider,
+    emailVerified: Boolean(user.emailVerified),
     groomingProfile: user.groomingProfile,
     preferences: user.preferences,
     createdAt: user.createdAt,
@@ -175,6 +185,9 @@ router.patch("/", async (req, res, next) => {
     user.dateOfBirth = input.dateOfBirth ? new Date(`${input.dateOfBirth}T00:00:00.000Z`) : null;
     user.gender = input.gender;
     user.groomingProfile = input.groomingProfile;
+    user.groomingProfile.faceShapeAnalyzedAt = input.groomingProfile.faceShapeAnalyzedAt
+      ? new Date(input.groomingProfile.faceShapeAnalyzedAt)
+      : null;
     user.preferences = input.preferences;
     await user.save();
     return res.json({ profile: profileView(user) });

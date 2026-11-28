@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 const { env } = require("../config/env");
 
 const PASSWORD_COST = 12;
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+const ACCESS_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 function digest(secret, value) {
   return createHmac("sha256", secret).update(value).digest("hex");
@@ -67,6 +67,14 @@ async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
 }
 
+function newVerificationToken() {
+  return randomBytes(32).toString("base64url");
+}
+
+function verificationDigest(token) {
+  return digest(env.OAUTH_STATE_SECRET, `email-verification:${token}`);
+}
+
 module.exports = {
   ACCESS_TOKEN_TTL_SECONDS,
   createAccessToken,
@@ -74,8 +82,11 @@ module.exports = {
   hashPassword,
   makeRecoveryKeys,
   newSessionId,
+  newVerificationToken,
   oauthStateDigest,
   recoveryDigest,
+  verificationDigest,
   verifyAccessToken,
   verifyPassword
 };
+

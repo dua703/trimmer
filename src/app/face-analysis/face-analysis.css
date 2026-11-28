@@ -1,0 +1,360 @@
+.face-analysis-page {
+  min-height: 100dvh;
+  padding: 28px clamp(18px, 5vw, 72px) 64px;
+  background:
+    radial-gradient(900px 480px at 76% -8%, #ffd4c255, transparent 58%),
+    linear-gradient(180deg, #fff7f1 0%, #fff4ec 100%);
+  color: #4a2040;
+}
+
+.face-analysis-topbar {
+  display: flex;
+  max-width: 1180px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 auto;
+}
+
+.face-analysis-topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: #7a534c;
+  font-size: 13px;
+}
+
+.face-analysis-topbar a {
+  text-decoration-color: #c45c6a;
+  text-underline-offset: 4px;
+}
+
+.face-analysis-brand {
+  font: 600 38px/1 Georgia, serif;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+
+.face-analysis-content {
+  max-width: 1180px;
+  margin: 72px auto 0;
+}
+
+.face-analysis-intro {
+  max-width: 670px;
+  margin-bottom: 30px;
+}
+
+.face-analysis-eyebrow {
+  margin: 0;
+  color: #c45c6a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+.face-analysis-intro h1 {
+  margin: 12px 0;
+  font: 600 clamp(38px, 5vw, 58px)/1.04 Georgia, serif;
+}
+
+.face-analysis-intro > p:last-child,
+.face-analysis-help {
+  color: #7a534c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.face-analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.face-analysis-card {
+  min-width: 0;
+  border: 1px solid #f0cfc3;
+  border-radius: 24px;
+  padding: clamp(20px, 3vw, 30px);
+  background: #ffffffed;
+  box-shadow: 0 20px 52px #3b243612;
+}
+
+.face-analysis-card h2 {
+  margin: 0;
+  font: 600 30px/1.1 Georgia, serif;
+}
+
+.face-analysis-help {
+  margin: 9px 0 18px;
+}
+
+.face-photo-stage {
+  position: relative;
+  display: grid;
+  min-height: 280px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed #d4a07a;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff8f4, #ffede3);
+}
+
+.face-photo-stage > img,
+.face-photo-stage > video {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  object-fit: contain;
+}
+
+.face-photo-placeholder {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px;
+  color: #7a534c;
+  font-size: 13px;
+  text-align: center;
+}
+
+.face-photo-placeholder svg {
+  width: 105px;
+  fill: none;
+  stroke: #c45c6a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.face-photo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.face-upload-control,
+.face-secondary-button,
+.face-submit-button {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 17px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.face-upload-control,
+.face-secondary-button {
+  border: 1px solid #f0cfc3;
+  background: #fff;
+  color: #4a2040;
+}
+
+.face-upload-control input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.face-upload-control:focus-within,
+.face-secondary-button:focus-visible,
+.face-submit-button:focus-visible,
+.face-text-button:focus-visible {
+  outline: 3px solid #d4a07a80;
+  outline-offset: 2px;
+}
+
+.face-secondary-button:disabled,
+.face-submit-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.face-text-button {
+  border: 0;
+  background: transparent;
+  color: #4a2040;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.face-selected-file,
+.face-analysis-date {
+  color: #7a534c;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.face-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 22px;
+  color: #7a534c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.face-consent input {
+  margin-top: 3px;
+  accent-color: #4a2040;
+}
+
+.face-submit-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  border: 0;
+  background: #4a2040;
+  color: #fff6ef;
+}
+
+.face-submit-button:hover:not(:disabled),
+.face-secondary-button:hover {
+  filter: brightness(1.08);
+}
+
+.face-privacy-note {
+  margin: 15px 0 0;
+  color: #7a534c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.face-error,
+.face-success {
+  margin: 12px 0 0;
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.face-error {
+  background: #fff0f0;
+  color: #a51d37;
+}
+
+.face-success {
+  background: #f2f8ef;
+  color: #315b35;
+}
+
+.face-shape-name {
+  margin: 16px 0 4px;
+  color: #4a2040;
+  font: 600 44px/1 Georgia, serif;
+}
+
+.face-result-card .face-analysis-help {
+  margin-bottom: 18px;
+}
+
+.face-measurements {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.face-measurements div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff4ec;
+  font-size: 12px;
+}
+
+.face-measurements dt {
+  color: #7a534c;
+}
+
+.face-measurements dd {
+  margin: 0;
+  color: #4a2040;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.face-shapes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 24px;
+}
+
+.face-shapes-list span {
+  border: 1px solid #f0cfc3;
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #7a534c;
+  font-size: 11px;
+}
+
+.face-analysis-loading {
+  max-width: 1180px;
+  margin: 120px auto;
+  color: #7a534c;
+}
+
+@media (max-width: 780px) {
+  .face-analysis-page {
+    padding-top: 20px;
+  }
+
+  .face-analysis-topbar {
+    align-items: flex-start;
+  }
+
+  .face-analysis-topbar nav {
+    justify-content: flex-end;
+    gap: 10px 14px;
+  }
+
+  .face-analysis-brand {
+    font-size: 32px;
+  }
+
+  .face-analysis-content {
+    margin-top: 48px;
+  }
+
+  .face-analysis-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 460px) {
+  .face-analysis-topbar {
+    flex-direction: column;
+  }
+
+  .face-analysis-topbar nav {
+    justify-content: flex-start;
+  }
+
+  .face-photo-controls > * {
+    flex: 1 1 auto;
+  }
+
+  .face-photo-stage {
+    min-height: 230px;
+  }
+}

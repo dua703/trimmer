@@ -13,6 +13,12 @@ const groomingProfileSchema = new mongoose.Schema({
   },
   hairConcerns: { type: String, trim: true, maxlength: 1000, default: "" },
   beardStyle: { type: String, trim: true, maxlength: 80, default: "" },
+  faceShape: {
+    type: String,
+    enum: ["Oval", "Round", "Square", "Heart", "Diamond", "Oblong"],
+    default: null
+  },
+  faceShapeAnalyzedAt: { type: Date, default: null },
   groomingPreferences: { type: String, trim: true, maxlength: 1500, default: "" },
   skinCareGoals: { type: String, trim: true, maxlength: 1000, default: "" },
   hairCareGoals: { type: String, trim: true, maxlength: 1000, default: "" },
@@ -50,6 +56,14 @@ const userSchema = new mongoose.Schema(
     googleSubject: { type: String, default: null, select: false },
     recoveryKeyDigests: { type: [String], required: true, select: false },
     recoveryKeysPending: { type: Boolean, default: false, select: false },
+    emailVerified: { type: Boolean, default: false },
+    emailVerifiedAt: { type: Date, default: null },
+    emailVerification: {
+      tokenHash: { type: String, default: null, select: false },
+      expiresAt: { type: Date, default: null, select: false },
+      lastSentAt: { type: Date, default: null, select: false }
+    },
+    unverifiedExpiresAt: { type: Date, default: null },
     authProvider: {
       type: String,
       enum: ["local", "google", "local+google"],
@@ -64,6 +78,12 @@ userSchema.index({ email: 1 }, { unique: true });
 userSchema.index(
   { googleSubject: 1 },
   { unique: true, sparse: true, partialFilterExpression: { googleSubject: { $type: "string" } } }
+);
+// Never-verified accounts are removed so abandoned emails/usernames are not blocked forever.
+userSchema.index({ unverifiedExpiresAt: 1 }, { expireAfterSeconds: 0 });
+userSchema.index(
+  { "emailVerification.tokenHash": 1 },
+  { partialFilterExpression: { "emailVerification.tokenHash": { $type: "string" } } }
 );
 
 module.exports = mongoose.model("User", userSchema);

@@ -9,6 +9,7 @@ const profileRoutes = require("./routes/profile");
 
 const app = express();
 
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
 if (env.CORS_ORIGIN) {

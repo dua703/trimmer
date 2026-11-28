@@ -5,7 +5,9 @@ const { z } = require("zod");
 const fileType = import("file-type");
 const GroomingAssessment = require("../models/GroomingAssessment");
 const { authenticate } = require("../middleware/authenticate");
+const User = require("../models/User");
 const { createManualReport, groomingAssessmentSchema } = require("../utils/groomingAssessment");
+const { analyzeFaceImage } = require("../services/faceAnalysisAi");
 const { analyzeImage } = require("../services/groomingAi");
 const { createAiReport } = require("../utils/aiGroomingAssessment");
 
@@ -24,6 +26,18 @@ const aiImageUpload = multer({
     return callback(null, true);
   }
 }).fields(categories.map((category) => ({ name: category, maxCount: 1 })));
+const faceImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, parts: 2 },
+  fileFilter: (_req, file, callback) => {
+    if (!allowedImageTypes.has(file.mimetype)) {
+      const error = new Error("Upload a JPEG, PNG, or WebP image.");
+      error.status = 400;
+      return callback(error);
+    }
+    return callback(null, true);
+  }
+}).single("image");
 
 function parse(schema, value) {
   const result = schema.safeParse(value);
@@ -149,6 +163,51 @@ router.post("/analyze", (req, res, next) => {
       ...report
     });
     return res.status(201).json({ assessment: assessmentView(assessment) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/face-analysis", (req, res, next) => {
+  faceImageUpload(req, res, (error) => {
+    if (error?.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({ error: "The face photo must be 5 MB or smaller." });
+    }
+    if (error?.code === "LIMIT_FILE_COUNT" || error?.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({ error: "Upload one face photo." });
+    }
+    if (error) return next(error);
+    return next();
+  });
+}, async (req, res, next) => {
+  try {
+    if (!z.literal("true").safeParse(req.body?.consent).success) {
+      return res.status(400).json({ error: "Confirm that you consent to temporary face-photo analysis." });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: "Choose a face photo to analyze." });
+    }
+
+    const user = await User.findById(req.auth.userId);
+    if (!user) return res.status(404).json({ error: "Profile not found." });
+
+    const { fileTypeFromBuffer } = await fileType;
+    const detectedType = await fileTypeFromBuffer(req.file.buffer);
+    if (!detectedType || !allowedImageTypes.has(detectedType.mime)) {
+      return res.status(400).json({
+        error: "The uploaded file is not a valid JPEG, PNG, or WebP image."
+      });
+    }
+
+    const analysis = await analyzeFaceImage(req.file, detectedType.mime);
+    const analyzedAt = new Date();
+    user.groomingProfile.faceShape = analysis.shape;
+    user.groomingProfile.faceShapeAnalyzedAt = analyzedAt;
+    await user.save();
+
+    return res.status(201).json({
+      faceAnalysis: { ...analysis, analyzedAt }
+    });
   } catch (error) {
     return next(error);
   }
