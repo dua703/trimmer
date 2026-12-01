@@ -13,6 +13,12 @@ const groomingProfileSchema = new mongoose.Schema({
   },
   hairConcerns: { type: String, trim: true, maxlength: 1000, default: "" },
   beardStyle: { type: String, trim: true, maxlength: 80, default: "" },
+  faceShape: {
+    type: String,
+    enum: ["Oval", "Round", "Square", "Heart", "Diamond", "Oblong"],
+    default: null
+  },
+  faceShapeAnalyzedAt: { type: Date, default: null },
   groomingPreferences: { type: String, trim: true, maxlength: 1500, default: "" },
   skinCareGoals: { type: String, trim: true, maxlength: 1000, default: "" },
   hairCareGoals: { type: String, trim: true, maxlength: 1000, default: "" },

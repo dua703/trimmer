@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Module 4 — AI Face Analysis
+
+The authenticated `/face-analysis` page accepts a JPEG, PNG, or WebP photo upload or a live camera capture. The Python AI service uses MediaPipe Face Mesh landmarks to estimate one of six face shapes from facial proportions. The uploaded image is processed in memory and is not stored; only the detected shape and analysis date are saved to the user's grooming profile. The result is a cosmetic estimate, not a validated diagnosis.
+
+Install the AI service dependencies from `trimmer-ai/requirements.txt` and start it with `python app.py` from the `trimmer-ai` directory. The backend forwards consented image data to the configured AI service and persists only the result.

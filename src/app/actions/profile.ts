@@ -11,7 +11,7 @@ export async function updateProfile(
   formData: FormData,
 ): Promise<ActionState> {
   try {
-    const response = await expressRequest("/profile", {
+    await expressRequest("/profile", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -26,6 +26,8 @@ export async function updateProfile(
           hairType: formString(formData, "hairType"),
           hairConcerns: formString(formData, "hairConcerns"),
           beardStyle: formString(formData, "beardStyle"),
+          faceShape: formString(formData, "faceShape") || null,
+          faceShapeAnalyzedAt: formString(formData, "faceShapeAnalyzedAt") || null,
           groomingPreferences: formString(formData, "groomingPreferences"),
           skinCareGoals: formString(formData, "skinCareGoals"),
           hairCareGoals: formString(formData, "hairCareGoals"),
@@ -44,7 +46,7 @@ export async function updateProfile(
       }),
     });
     revalidatePath("/dashboard");
-    return { message: "Profile saved.", profile: response.profile };
+    return { message: "Profile saved." };
   } catch (error) {
     return {
       error:

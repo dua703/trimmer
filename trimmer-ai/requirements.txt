@@ -4,3 +4,6 @@ timm
 pillow
 fastapi
 python-multipart
+httpx
+uvicorn
+mediapipe==0.10.21

@@ -17,6 +17,8 @@ export type Profile = {
     hairType: string;
     hairConcerns: string;
     beardStyle: string;
+    faceShape: "Oval" | "Round" | "Square" | "Heart" | "Diamond" | "Oblong" | null;
+    faceShapeAnalyzedAt: string | null;
     groomingPreferences: string;
     skinCareGoals: string;
     hairCareGoals: string;

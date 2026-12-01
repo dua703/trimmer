@@ -23,8 +23,9 @@ import torch
 import timm
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from huggingface_hub import hf_hub_download
+import mediapipe as mp
 from PIL import Image, ImageOps, UnidentifiedImageError
-from transformers import AutoImageProcessor, AutoModelForImageClassification
+from transformers import AutoImageProcessor, AutoModelForImageClassification, AutoModelForObjectDetection
 
 
 logging.basicConfig(level=logging.INFO)
@@ -48,9 +49,16 @@ MODELS = {
         "revision": "f13217aeacd0a42fee035b903681cbf7fdf1e1e7",
     },
 }
+PERSON_DETECTOR = {
+    "id": "hustvl/yolos-tiny",
+    "revision": "95a90f3c189fbfca3bcfc6d7315b9e84d95dc2de",
+}
+PERSON_DETECTION_THRESHOLD = 0.4
 
 _loaded_models = {}
 _model_lock = threading.Lock()
+_person_detector = None
+_person_detector_lock = threading.Lock()
 _inference_lock = threading.Lock()
 _configured_api_key = os.environ.get("AI_SERVICE_API_KEY", "")
 torch.set_num_threads(min(4, os.cpu_count() or 1))
@@ -64,6 +72,65 @@ def _require_service_key(authorization: str | None = Header(default=None)):
     expected = f"Bearer {_configured_api_key}"
     if not authorization or not hmac.compare_digest(authorization, expected):
         raise HTTPException(status_code=401, detail="Authentication required.")
+
+
+def _load_person_detector():
+    global _person_detector
+    with _person_detector_lock:
+        if _person_detector is not None:
+            return _person_detector
+
+        cache_dir = str(Path(os.environ["HF_HOME"]) / "hub")
+        try:
+            processor = AutoImageProcessor.from_pretrained(
+                PERSON_DETECTOR["id"],
+                revision=PERSON_DETECTOR["revision"],
+                cache_dir=cache_dir,
+                trust_remote_code=False,
+            )
+            model = AutoModelForObjectDetection.from_pretrained(
+                PERSON_DETECTOR["id"],
+                revision=PERSON_DETECTOR["revision"],
+                cache_dir=cache_dir,
+                trust_remote_code=False,
+                use_safetensors=True,
+                low_cpu_mem_usage=True,
+            )
+            model.eval()
+        except Exception as error:
+            logger.exception("Could not load the human image detector.")
+            raise HTTPException(
+                status_code=503,
+                detail="Human-image validation is unavailable. Try again later.",
+            ) from error
+
+        _person_detector = {"processor": processor, "model": model}
+        return _person_detector
+
+
+def _contains_person(image: Image.Image) -> bool:
+    detector = _load_person_detector()
+    try:
+        inputs = detector["processor"](images=image, return_tensors="pt")
+        with torch.inference_mode():
+            outputs = detector["model"](**inputs)
+        detections = detector["processor"].post_process_object_detection(
+            outputs,
+            threshold=PERSON_DETECTION_THRESHOLD,
+            target_sizes=torch.tensor([image.size[::-1]]),
+        )[0]
+        labels = detector["model"].config.id2label
+        return any(
+            str(labels.get(int(label), labels.get(str(int(label)), ""))).casefold() == "person"
+            and float(score) >= PERSON_DETECTION_THRESHOLD
+            for label, score in zip(detections["labels"], detections["scores"], strict=True)
+        )
+    except Exception as error:
+        logger.exception("Human-image detection failed.")
+        raise HTTPException(
+            status_code=503,
+            detail="Human-image validation failed. Try again later.",
+        ) from error
 
 
 def decode_image(data: bytes) -> Image.Image:
@@ -160,6 +227,12 @@ def predict_image(category: str, image: Image.Image) -> dict:
 
 
 def _predict_image(category: str, image: Image.Image) -> dict:
+    if not _contains_person(image):
+        raise HTTPException(
+            status_code=400,
+            detail="No person was detected. Upload a clear photo of a person; animal and non-human images are not supported.",
+        )
+
     loaded = _load_model(category)
     model_info = MODELS[category]
 
@@ -216,6 +289,85 @@ def _predict_image(category: str, image: Image.Image) -> dict:
     }
 
 
+def classify_face_shape(
+    face_length_to_cheekbone_width: float,
+    forehead_to_cheekbone_width: float,
+    jaw_to_cheekbone_width: float,
+) -> str:
+    if forehead_to_cheekbone_width >= 1.08 and jaw_to_cheekbone_width <= 0.82:
+        return "Heart"
+    if forehead_to_cheekbone_width <= 0.90 and jaw_to_cheekbone_width <= 0.86:
+        return "Diamond"
+    if face_length_to_cheekbone_width >= 1.55:
+        return "Oblong"
+    if face_length_to_cheekbone_width <= 1.08 and jaw_to_cheekbone_width >= 0.94:
+        return "Square"
+    if face_length_to_cheekbone_width <= 1.18 and jaw_to_cheekbone_width < 0.92:
+        return "Round"
+    return "Oval"
+
+
+def analyze_face_shape(image: Image.Image) -> dict:
+    with _inference_lock:
+        return _analyze_face_shape(image)
+
+
+def _analyze_face_shape(image: Image.Image) -> dict:
+    try:
+        with mp.solutions.face_mesh.FaceMesh(
+            static_image_mode=True,
+            max_num_faces=2,
+            refine_landmarks=False,
+            min_detection_confidence=0.5,
+        ) as detector:
+            result = detector.process(np.asarray(image))
+    except Exception as error:
+        logger.exception("Face landmark detection failed.")
+        raise HTTPException(
+            status_code=503,
+            detail="Face landmark analysis is unavailable. Try again later.",
+        ) from error
+
+    faces = result.multi_face_landmarks or []
+    if not faces:
+        raise HTTPException(status_code=400, detail="No face was detected. Upload a clear, front-facing photo.")
+    if len(faces) != 1:
+        raise HTTPException(status_code=400, detail="Upload a photo containing only one face.")
+
+    landmarks = faces[0].landmark
+
+    def distance(first: int, second: int) -> float:
+        return float(np.hypot(
+            (landmarks[first].x - landmarks[second].x) * image.width,
+            (landmarks[first].y - landmarks[second].y) * image.height,
+        ))
+
+    cheekbone_width = distance(234, 454)
+    if cheekbone_width <= 0:
+        raise HTTPException(status_code=400, detail="The face landmarks could not be measured.")
+
+    face_length_to_cheekbone_width = distance(10, 152) / cheekbone_width
+    forehead_to_cheekbone_width = distance(127, 356) / cheekbone_width
+    jaw_to_cheekbone_width = distance(172, 397) / cheekbone_width
+    eye_span_to_cheekbone_width = distance(33, 263) / cheekbone_width
+    measurements = {
+        "faceLengthToCheekboneWidth": round(face_length_to_cheekbone_width, 3),
+        "foreheadToCheekboneWidth": round(forehead_to_cheekbone_width, 3),
+        "jawToCheekboneWidth": round(jaw_to_cheekbone_width, 3),
+        "eyeSpanToCheekboneWidth": round(eye_span_to_cheekbone_width, 3),
+    }
+
+    return {
+        "shape": classify_face_shape(
+            face_length_to_cheekbone_width,
+            forehead_to_cheekbone_width,
+            jaw_to_cheekbone_width,
+        ),
+        "measurements": measurements,
+        "landmarksDetected": len(landmarks),
+    }
+
+
 @app.get("/")
 async def root():
     return {"status": "ok", "service": "trimmer-ai"}
@@ -238,6 +390,20 @@ async def predict(
         raise HTTPException(status_code=413, detail="Images must be 5 MB or smaller.")
     decoded = decode_image(content)
     return await asyncio.to_thread(predict_image, category, decoded)
+
+
+@app.post("/face-shape", dependencies=[Depends(_require_service_key)])
+async def face_shape(
+    consent: str = Form(...),
+    image: UploadFile = File(...),
+):
+    if consent != "true":
+        raise HTTPException(status_code=400, detail="Confirm consent before analyzing this image.")
+    content = await image.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Images must be 5 MB or smaller.")
+    decoded = decode_image(content)
+    return await asyncio.to_thread(analyze_face_shape, decoded)
 
 
 if __name__ == "__main__":

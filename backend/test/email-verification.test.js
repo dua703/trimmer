@@ -94,10 +94,10 @@ test("registering creates an unverified account, emails a link, and issues no se
 
     const link = warnings.join("\n").match(/http:\/\/localhost:3001\/verify-email\?token=([\w-]{43})/);
     assert.ok(link, "verification link is generated");
-    // Only a hash of the token is stored, never the token itself.
     assert.equal(saved[0].emailVerification.tokenHash, verificationDigest(link[1]));
     assert.notEqual(saved[0].emailVerification.tokenHash, link[1]);
     assert.ok(saved[0].emailVerification.expiresAt > new Date());
+    assert.ok(saved[0].unverifiedExpiresAt > new Date());
   });
 });
 
@@ -122,6 +122,7 @@ test("login is blocked until the email is verified, then succeeds", async () => 
     const blockedBody = await blocked.json();
     assert.equal(blocked.status, 403);
     assert.equal(blockedBody.code, "email-not-verified");
+    assert.equal(blockedBody.email, baseUser.email);
     assert.equal("accessToken" in blockedBody, false);
 
     const wrongPassword = await post(base, "/auth/login", { identifier: "sheheryar", password: "Wrong!Pass123" });

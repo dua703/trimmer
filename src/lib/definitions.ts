@@ -158,9 +158,7 @@ export type AuthFormState = {
     confirmPassword?: string[];
   };
   message?: string;
-  /** Set after a successful sign-up while the email is still unconfirmed. */
   pendingVerification?: { email: string };
-  /** Set when login is refused because the email is not confirmed yet. */
   unverifiedEmail?: string;
 } | undefined;
 

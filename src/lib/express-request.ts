@@ -1,6 +1,6 @@
 import { getAuthApiUrl } from "@/lib/auth-api";
 import { getAccessToken } from "@/lib/auth-session";
-import type { Profile } from "@/lib/profile";
+import type { FaceAnalysisResult } from "@/lib/face-analysis";
 
 type ApiError = {
   error?: string;
@@ -12,8 +12,8 @@ type ApiSuccess = {
   expiresIn?: number;
   message?: string;
   recoveryKeys?: string[];
+  faceAnalysis?: FaceAnalysisResult;
   user?: Record<string, unknown>;
-  profile?: Profile;
   assessment?: {
     assessmentType?: "manual" | "ai";
     summary: string;

@@ -10,7 +10,9 @@ const assert = require("node:assert/strict");
 const { deflateSync } = require("node:zlib");
 const app = require("../src/app");
 const Session = require("../src/models/Session");
+const User = require("../src/models/User");
 const GroomingAssessment = require("../src/models/GroomingAssessment");
+const { analyzeFaceImage } = require("../src/services/faceAnalysisAi");
 const { createAccessToken } = require("../src/utils/auth");
 
 const userId = "65c000000000000000000001";
@@ -120,5 +122,130 @@ test("authenticated AI image uploads save predictions, never the source image", 
     GroomingAssessment.create = originalCreate;
     global.fetch = originalFetch;
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("face analysis requires consent and saves only the shape result to the profile", async () => {
+  const originalFindOne = Session.findOne;
+  const originalFindById = User.findById;
+  const originalExists = User.exists;
+  const originalFetch = global.fetch;
+  let analysisRequests = 0;
+  let savedProfile;
+  const profile = {
+    groomingProfile: { faceShape: null, faceShapeAnalyzedAt: null },
+    async save() {
+      savedProfile = { ...this.groomingProfile };
+    }
+  };
+  Session.findOne = async (query) => ({ _id: query._id, userId: query.userId });
+  User.findById = async () => profile;
+  User.exists = async () => false;
+  global.fetch = async (input, options) => {
+    if (String(input) === "http://127.0.0.1:8000/face-shape") {
+      analysisRequests += 1;
+      assert.equal(options.body.get("consent"), "true");
+      assert.equal(options.body.get("image").type, "image/png");
+      return new Response(JSON.stringify({
+        shape: "Oval",
+        measurements: {
+          faceLengthToCheekboneWidth: 1.3,
+          foreheadToCheekboneWidth: 1,
+          jawToCheekboneWidth: 0.9,
+          eyeSpanToCheekboneWidth: 0.5
+        },
+        landmarksDetected: 468
+      }), { status: 200 });
+    }
+    return originalFetch(input, options);
+  };
+
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/assessments/face-analysis`;
+    const authorization = `Bearer ${createAccessToken(userId, sessionId)}`;
+    const noConsentForm = new FormData();
+    noConsentForm.set("image", new Blob([tinyPng()], { type: "image/png" }), "face.png");
+    const noConsent = await originalFetch(url, {
+      method: "POST",
+      headers: { authorization },
+      body: noConsentForm
+    });
+    assert.equal(noConsent.status, 400);
+    assert.equal(analysisRequests, 0);
+
+    const form = new FormData();
+    form.set("consent", "true");
+    form.set("image", new Blob([tinyPng()], { type: "image/png" }), "face.png");
+    const response = await originalFetch(url, {
+      method: "POST",
+      headers: { authorization },
+      body: form
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 201, JSON.stringify(body));
+    assert.equal(analysisRequests, 1);
+    assert.equal(body.faceAnalysis.shape, "Oval");
+    assert.equal(body.faceAnalysis.landmarksDetected, 468);
+    assert.equal(savedProfile.faceShape, "Oval");
+    assert.ok(savedProfile.faceShapeAnalyzedAt instanceof Date);
+    assert.equal("image" in savedProfile, false);
+
+    const profileUpdate = await originalFetch(`http://127.0.0.1:${server.address().port}/profile`, {
+      method: "PATCH",
+      headers: { authorization, "content-type": "application/json" },
+      body: JSON.stringify({
+        firstName: "Test",
+        middleName: "",
+        lastName: "User",
+        email: "test@example.com",
+        dateOfBirth: null,
+        gender: "",
+        groomingProfile: {
+          skinType: "unsure",
+          hairType: "unsure",
+          hairConcerns: "",
+          beardStyle: "",
+          faceShape: savedProfile.faceShape,
+          faceShapeAnalyzedAt: savedProfile.faceShapeAnalyzedAt.toISOString(),
+          groomingPreferences: "",
+          skinCareGoals: "",
+          hairCareGoals: "",
+          sensitivities: ""
+        },
+        preferences: {
+          routineFrequency: "daily",
+          budgetAmount: 0,
+          budgetCurrency: "USD",
+          language: "en",
+          notifications: { email: false, assessmentReminders: true }
+        }
+      })
+    });
+    const profileBody = await profileUpdate.json();
+    assert.equal(profileUpdate.status, 200, JSON.stringify(profileBody));
+    assert.equal(profileBody.profile.groomingProfile.faceShape, "Oval");
+  } finally {
+    Session.findOne = originalFindOne;
+    User.findById = originalFindById;
+    User.exists = originalExists;
+    global.fetch = originalFetch;
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("face-analysis service reports when the configured AI server is outdated", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
+
+  try {
+    await assert.rejects(
+      analyzeFaceImage({ buffer: Buffer.from("image"), originalname: "face.png" }, "image/png"),
+      /does not provide face-shape analysis/
+    );
+  } finally {
+    global.fetch = originalFetch;
   }
 });

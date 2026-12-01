@@ -162,8 +162,6 @@ export async function register(
     };
   }
 
-  // The account exists but is unverified: no session is issued until the
-  // user confirms the link we just emailed them.
   return {
     pendingVerification: {
       email: body.email ?? parsed.data.email,

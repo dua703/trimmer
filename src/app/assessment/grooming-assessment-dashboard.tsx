@@ -67,7 +67,7 @@ const maxBytes = 5 * 1024 * 1024;
 const navItems: Array<{ id: Workspace; label: string }> = [
   { id: "studio", label: "Studio" },
   { id: "manual", label: "Manual Assessment" },
-  { id: "ai", label: "AI Face Analysis" },
+  { id: "ai", label: "AI Grooming Scan" },
   { id: "results", label: "My Results" }
 ];
 
@@ -230,6 +230,9 @@ export function GroomingAssessmentDashboard({
             </button>
           ))}
           {preview
+            ? <span className="ga-rail-link">Face Shape Analysis</span>
+            : <a className="ga-rail-link" href="/face-analysis">Face Shape Analysis</a>}
+          {preview
             ? <span className="ga-rail-link">Your Profile</span>
             : <a className="ga-rail-link" href="/dashboard">Your Profile</a>}
         </nav>
@@ -263,8 +266,8 @@ export function GroomingAssessmentDashboard({
                 </button>
                 <button className="ga-launch ga-launch-ai" type="button" onClick={() => showWorkspace("ai")}>
                   <em>02</em>
-                  <strong>AI Face Analysis</strong>
-                  <span>Open the analysis chamber.</span>
+                  <strong>AI Grooming Scan</strong>
+                  <span>Get cosmetic estimates from a photo.</span>
                 </button>
               </div>
               {recentAssessments[0] ? (
@@ -460,7 +463,7 @@ export function GroomingAssessmentDashboard({
           <div className="ga-ai">
             <div className="ga-workspace-heading">
               <p className="eyebrow">Analysis chamber</p>
-              <h2>AI Face Analysis</h2>
+              <h2>AI Grooming Scan</h2>
               <p className="form-intro">
                 Upload a clear photo for one or more categories. Images are processed temporarily and never stored.
                 Scanning appears only while analysis is running.
@@ -496,7 +499,7 @@ export function GroomingAssessmentDashboard({
                     </button>
                   ))}
                 </div>
-                <p className="form-intro">JPEG, PNG, or WebP; maximum 5 MB per image. The models provide cosmetic estimates only, not medical advice or a diagnosis.</p>
+                <p className="form-intro">Human photos only; animal and non-human images are rejected. JPEG, PNG, or WebP; maximum 5 MB per image. The models provide cosmetic estimates only, not medical advice or a diagnosis.</p>
                 {clientImageError && <p className="form-error" role="alert">{clientImageError}</p>}
                 {aiError && (
                   <div className="form-error ga-error-block" role="alert">
