@@ -4,9 +4,10 @@ process.env.JWT_SECRET ||= "test-jwt-secret-with-more-than-thirty-two-characters
 process.env.OAUTH_STATE_SECRET ||= "test-oauth-secret-with-more-than-thirty-two-characters";
 process.env.RECOVERY_KEY_SECRET ||= "test-recovery-secret-with-more-than-thirty-two-characters";
 process.env.FRONTEND_URL = "http://localhost:3001";
-// No SMTP credentials: the mailer prints the verification link instead of sending.
+// No SMTP or HTTPS relay credentials: the mailer prints the verification link instead of sending.
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
+delete process.env.GMAIL_SCRIPT_URL;
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
