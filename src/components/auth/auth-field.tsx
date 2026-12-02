@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { type ChangeEvent, useId, useState } from "react";
 
 type AuthFieldProps = {
   id: string;
@@ -13,6 +13,9 @@ type AuthFieldProps = {
   required?: boolean;
   max?: string;
   hint?: string;
+  value?: string;
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+  describedById?: string;
 };
 
 export function AuthField({
@@ -26,6 +29,9 @@ export function AuthField({
   required = true,
   max,
   hint,
+  value,
+  onChange,
+  describedById,
 }: AuthFieldProps) {
   const errorId = useId();
   const hintId = useId();
@@ -33,6 +39,7 @@ export function AuthField({
   const inputType = revealable ? (visible ? "text" : "password") : type;
   const describedBy = [
     hint ? hintId : null,
+    describedById || null,
     error ? errorId : null,
   ]
     .filter(Boolean)
@@ -59,6 +66,8 @@ export function AuthField({
           required={required}
           aria-required={required}
           max={max}
+          value={value}
+          onChange={onChange}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           className="h-12 w-full rounded-2xl border border-line bg-white/90 px-4 text-plum shadow-[0_1px_0_rgba(255,255,255,0.8)] outline-none transition placeholder:text-[#C2B0A5] focus-visible:border-coral focus-visible:ring-2 focus-visible:ring-peach"

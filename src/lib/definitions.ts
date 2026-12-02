@@ -1,11 +1,34 @@
 
 import * as z from "zod";
 
+export const PASSWORD_REQUIREMENTS = [
+  {
+    id: "length",
+    label: "At least 8 characters",
+    test: (value: string) => value.length >= 8,
+  },
+  {
+    id: "uppercase",
+    label: "At least one capital letter (A–Z)",
+    test: (value: string) => /[A-Z]/.test(value),
+  },
+  {
+    id: "number",
+    label: "At least one number (0–9)",
+    test: (value: string) => /[0-9]/.test(value),
+  },
+  {
+    id: "special",
+    label: "At least one special character (!@#$...)",
+    test: (value: string) => /[^A-Za-z0-9\s]/.test(value),
+  },
+] as const;
+
 const passwordSchema = z
   .string()
   .min(8, { error: "Password must contain at least 8 characters." })
   .max(128, { error: "Password must contain at most 128 characters." })
-  .regex(/[A-Za-z]/, { error: "Password must contain a letter." })
+  .regex(/[A-Z]/, { error: "Password must contain at least one capital letter." })
   .regex(/[0-9]/, { error: "Password must contain a number." })
   .regex(/[^A-Za-z0-9\s]/, {
     error: "Password must contain a special character.",
@@ -158,7 +181,7 @@ export type AuthFormState = {
     confirmPassword?: string[];
   };
   message?: string;
-  pendingVerification?: { email: string };
+  pendingVerification?: { email: string; devVerificationUrl?: string };
   unverifiedEmail?: string;
 } | undefined;
 

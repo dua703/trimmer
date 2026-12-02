@@ -24,6 +24,7 @@ type ExpressAuthResponse = {
   message?: string;
   recoveryKeys?: string[];
   requiresEmailVerification?: boolean;
+  devVerificationUrl?: string;
   details?: Array<{ field: string; message: string }>;
 };
 
@@ -165,6 +166,9 @@ export async function register(
   return {
     pendingVerification: {
       email: body.email ?? parsed.data.email,
+      ...(body.devVerificationUrl
+        ? { devVerificationUrl: body.devVerificationUrl }
+        : {}),
     },
   };
 }
