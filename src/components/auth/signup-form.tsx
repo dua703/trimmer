@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { register } from "@/lib/auth-contract";
 import {
   type AuthFormState,
@@ -9,6 +9,10 @@ import {
 } from "@/lib/definitions";
 import { AuthField } from "@/components/auth/auth-field";
 import { GoogleButton } from "@/components/auth/google-button";
+import {
+  PasswordMatchHint,
+  PasswordRequirements,
+} from "@/components/auth/password-requirements";
 import { ResendVerification } from "@/components/auth/resend-verification";
 
 const initialState = undefined;
@@ -50,6 +54,8 @@ export function SignUpForm({
     submitRegistration,
     initialState,
   );
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   if (state?.pendingVerification) {
     return (
@@ -121,24 +127,38 @@ export function SignUpForm({
           autoComplete="email"
           error={state?.errors?.email?.[0]}
         />
-        <AuthField
-          id="password"
-          name="password"
-          label="Password"
-          type="password"
-          revealable
-          autoComplete="new-password"
-          error={state?.errors?.password?.[0]}
-        />
-        <AuthField
-          id="confirmPassword"
-          name="confirmPassword"
-          label="Re-enter password"
-          type="password"
-          revealable
-          autoComplete="new-password"
-          error={state?.errors?.confirmPassword?.[0]}
-        />
+        <div>
+          <AuthField
+            id="password"
+            name="password"
+            label="Password"
+            type="password"
+            revealable
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            describedById="password-requirements"
+            error={state?.errors?.password?.[0]}
+          />
+          <PasswordRequirements password={password} />
+        </div>
+        <div>
+          <AuthField
+            id="confirmPassword"
+            name="confirmPassword"
+            label="Re-enter password"
+            type="password"
+            revealable
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            error={state?.errors?.confirmPassword?.[0]}
+          />
+          <PasswordMatchHint
+            password={password}
+            confirmPassword={confirmPassword}
+          />
+        </div>
 
         {state?.message ? (
           <p className="text-sm text-danger" role="alert">
