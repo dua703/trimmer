@@ -6,7 +6,6 @@ import {
   saveAssessment,
   updateProfile,
 } from "@/app/actions/profile";
-import { logoutExpressSession } from "@/app/actions/google-auth";
 import type { ActionState } from "@/lib/module-action-state";
 import type { Assessment, Profile } from "@/lib/profile";
 import { getSixteenYearsAgoDate, sanitizeNameInput } from "@/lib/validation";
@@ -85,16 +84,7 @@ export function ProfileManager({
               {item.label}
             </button>
           ))}
-          {preview
-            ? <span className="profile-sidebar-link">Grooming Assessment</span>
-            : <a className="profile-sidebar-link" href="/assessment">Grooming Assessment</a>}
-          {preview
-            ? <span className="profile-sidebar-link">Face Shape Analysis</span>
-            : <a className="profile-sidebar-link" href="/face-analysis">Face Shape Analysis</a>}
         </nav>
-        {preview
-          ? <button className="profile-sidebar-link profile-signout" type="button">Sign Out</button>
-          : <form action={logoutExpressSession}><button className="profile-sidebar-link profile-signout" type="submit">Sign Out</button></form>}
       </aside>
 
       <div className="profile-main">

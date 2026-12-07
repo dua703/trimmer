@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, useId, useState } from "react";
+import { useId, useState, type ChangeEvent } from "react";
 
 type AuthFieldProps = {
   id: string;
@@ -38,8 +38,8 @@ export function AuthField({
   const [visible, setVisible] = useState(false);
   const inputType = revealable ? (visible ? "text" : "password") : type;
   const describedBy = [
+    describedById,
     hint ? hintId : null,
-    describedById || null,
     error ? errorId : null,
   ]
     .filter(Boolean)

@@ -1,18 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { analyzeFaceShape } from "@/app/actions/face-analysis";
-import type { FaceAnalysisResult, FaceShape } from "@/lib/face-analysis";
+import type { FaceShape } from "@/lib/face-analysis";
+
+const FaceAtelierStage = dynamic(
+  () => import("./face-atelier-stage").then((mod) => mod.FaceAtelierStage),
+  {
+    ssr: false,
+    loading: () => <div className="atelier-stage atelier-stage-boot">Loading…</div>,
+  },
+);
 
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxBytes = 5 * 1024 * 1024;
-const measurements: Array<{ key: keyof FaceAnalysisResult["measurements"]; label: string }> = [
-  { key: "faceLengthToCheekboneWidth", label: "Face length / cheekbone width" },
-  { key: "foreheadToCheekboneWidth", label: "Forehead / cheekbone width" },
-  { key: "jawToCheekboneWidth", label: "Jaw / cheekbone width" },
-  { key: "eyeSpanToCheekboneWidth", label: "Eye span / cheekbone width" },
+const faceShapes: Array<{ shape: FaceShape; note: string }> = [
+  { shape: "Oval", note: "Balanced length and width" },
+  { shape: "Round", note: "Soft, equal contours" },
+  { shape: "Square", note: "Defined jaw and brow" },
+  { shape: "Heart", note: "Wider brow, tapered chin" },
+  { shape: "Diamond", note: "Cheekbones as the widest line" },
+  { shape: "Oblong", note: "Elongated, refined length" },
 ];
 
 export function FaceAnalysisClient({
@@ -54,7 +65,10 @@ export function FaceAnalysisClient({
   function rejectFile(message: string) {
     setClientError(message);
     setSelectedFile(null);
-    setPreviewUrl(undefined);
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return undefined;
+    });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -71,7 +85,10 @@ export function FaceAnalysisClient({
     }
     setClientError(undefined);
     setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return URL.createObjectURL(file);
+    });
     setStream(null);
     if (fileInputRef.current) {
       const transfer = new DataTransfer();
@@ -128,154 +145,242 @@ export function FaceAnalysisClient({
     if (!selectedFile) {
       event.preventDefault();
       setClientError("Choose or capture a face photo before continuing.");
-      return;
+    } else {
+      setClientError(undefined);
     }
-    setClientError(undefined);
   }
 
   const result = state?.faceAnalysis;
   const resultDate = result?.analyzedAt || analyzedAt;
+  const displayedShape = result?.shape || savedShape;
 
   return (
     <div className="face-analysis-content">
-      <section className="face-analysis-intro">
-        <p className="face-analysis-eyebrow">Module 4 · AI face analysis</p>
-        <h1>Discover your face shape</h1>
-        <p>
-          Upload a clear, front-facing photo or capture one with your camera. We detect facial
-          landmarks and estimate your face shape to personalize future style recommendations.
-        </p>
+      <section className="atelier-hero">
+        <h1>Discover your face shape.</h1>
+        <p>A little insight into your facial features. A more personal approach to grooming.</p>
       </section>
 
-      <div className="face-analysis-grid">
-        <form className="face-analysis-card" action={formAction} onSubmit={validateSubmit}>
-          <h2>Choose a face photo</h2>
-          <p className="face-analysis-help">
-            Use even lighting, look straight at the camera, and keep your forehead, cheeks, jaw,
-            and chin visible.
-          </p>
+      <form className="atelier-studio" action={formAction} onSubmit={validateSubmit}>
+        <input
+          ref={fileInputRef}
+          name="image"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="user"
+          disabled={pending}
+          className="atelier-file-input"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) chooseFile(file);
+          }}
+        />
 
-          <div className="face-photo-stage">
-            {stream ? (
-              <video ref={videoRef} autoPlay muted playsInline aria-label="Live camera preview" />
-            ) : previewUrl ? (
-              <Image
-                src={previewUrl}
-                alt="Selected face photo preview"
-                fill
-                sizes="(max-width: 780px) 100vw, 55vw"
-                unoptimized
-              />
-            ) : (
-              <div className="face-photo-placeholder" aria-hidden="true">
-                <FaceOutline />
-                <span>Your photo preview will appear here</span>
+        <div className="atelier-chambers">
+          <PortraitChamber
+            kicker="Portrait Analysis"
+            analyzing={pending}
+            live={Boolean(previewUrl)}
+          >
+            <FaceAtelierStage portrait="female" analyzing={pending} />
+            {previewUrl ? (
+              <div className="atelier-feed">
+                <Image
+                  src={previewUrl}
+                  alt="Selected face photo preview"
+                  fill
+                  sizes="(max-width: 900px) 100vw, 42vw"
+                  unoptimized
+                />
               </div>
-            )}
-          </div>
-
-          <div className="face-photo-controls">
-            <label className="face-upload-control">
-              <span>{selectedFile ? "Choose another photo" : "Upload a photo"}</span>
-              <input
-                ref={fileInputRef}
-                name="image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="user"
+            ) : null}
+            <div className="atelier-chamber-actions">
+              <button
+                className="face-upload-control"
+                type="button"
                 disabled={pending}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  if (file) chooseFile(file);
-                }}
-              />
-            </label>
-            {stream ? (
-              <>
-                <button className="face-secondary-button" type="button" onClick={capturePhoto} disabled={pending}>
-                  Capture photo
-                </button>
-                <button className="face-text-button" type="button" onClick={stopCamera} disabled={pending}>
-                  Stop camera
-                </button>
-              </>
-            ) : (
-              <button className="face-secondary-button" type="button" onClick={startCamera} disabled={pending}>
-                Use camera
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {selectedFile ? "Replace photo" : "Upload a Photo"}
               </button>
+            </div>
+          </PortraitChamber>
+
+          <PortraitChamber
+            kicker="Live Analysis"
+            analyzing={pending}
+            live={Boolean(stream)}
+          >
+            <FaceAtelierStage portrait="male" analyzing={pending} />
+            <video
+              ref={videoRef}
+              className={stream ? "atelier-feed-video" : "atelier-hidden-video"}
+              autoPlay
+              muted
+              playsInline
+              aria-label={stream ? "Live camera preview" : undefined}
+              aria-hidden={stream ? undefined : true}
+            />
+            <div className="atelier-chamber-actions">
+              {stream ? (
+                <>
+                  <button className="face-secondary-button" type="button" onClick={capturePhoto} disabled={pending}>
+                    Take photo
+                  </button>
+                  <button className="face-text-button" type="button" onClick={stopCamera} disabled={pending}>
+                    Close camera
+                  </button>
+                </>
+              ) : (
+                <button className="face-secondary-button" type="button" onClick={startCamera} disabled={pending}>
+                  Use Camera
+                </button>
+              )}
+            </div>
+          </PortraitChamber>
+        </div>
+
+        <div className="atelier-cards">
+          <section className="atelier-card">
+            <div className="atelier-card-title">
+              <ShieldIcon />
+              <h2>Consent</h2>
+            </div>
+            <label className="face-consent">
+              <input type="checkbox" name="consent" value="true" required disabled={pending} />
+              <span>
+                I agree to let Trimmer temporarily process my photo to analyze my face shape. My
+                photo will not be saved.
+              </span>
+            </label>
+            {selectedFile ? <p className="face-selected-file">Selected: {selectedFile.name}</p> : null}
+            {cameraError ? <p className="face-error" role="alert">{cameraError}</p> : null}
+            {clientError ? <p className="face-error" role="alert">{clientError}</p> : null}
+            {state?.error ? <p className="face-error" role="alert">{state.error}</p> : null}
+            {state?.message ? <p className="face-success" role="status">{state.message}</p> : null}
+            <button className="face-submit-button" type="submit" disabled={pending || !selectedFile}>
+              {pending ? "Analyzing…" : "Analyze My Face"}
+            </button>
+          </section>
+
+          <aside className="atelier-card atelier-result" aria-live="polite">
+            <div className="atelier-card-title">
+              <FaceShapeIcon />
+              <h2>Your Saved Face Shape</h2>
+            </div>
+            {displayedShape ? (
+              <div className="atelier-shape-reading">
+                <FaceShapeSilhouette shape={displayedShape} />
+                <div>
+                  <p className="face-shape-name">{displayedShape}</p>
+                  {resultDate ? (
+                    <p className="face-analysis-date">
+                      Last analyzed {new Date(resultDate).toLocaleDateString()}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <p className="face-analysis-help">Your face shape will appear here after analysis.</p>
             )}
-          </div>
-          {selectedFile && <p className="face-selected-file">Selected: {selectedFile.name}</p>}
-          {cameraError && <p className="face-error" role="alert">{cameraError}</p>}
-          {clientError && <p className="face-error" role="alert">{clientError}</p>}
-
-          <label className="face-consent">
-            <input type="checkbox" name="consent" value="true" required disabled={pending} />
-            <span>
-              I consent to temporarily processing this photo for face analysis. The photo will not
-              be saved.
-            </span>
-          </label>
-
-          <button className="face-submit-button" type="submit" disabled={pending || !selectedFile}>
-            {pending ? "Analyzing your photo…" : "Analyze and save my face shape"}
-          </button>
-          {state?.error && <p className="face-error" role="alert">{state.error}</p>}
-          {state?.message && <p className="face-success" role="status">{state.message}</p>}
-          <p className="face-privacy-note">
-            JPEG, PNG, or WebP · 5 MB maximum · one face per photo. Landmark proportions are
-            estimates, not an identity check or a medical assessment.
-          </p>
-        </form>
-
-        <aside className="face-analysis-card face-result-card" aria-live="polite">
-          <p className="face-analysis-eyebrow">Your profile result</p>
-          <h2>{result ? "Analysis complete" : "Your saved face shape"}</h2>
-          {(result?.shape || savedShape) ? (
-            <>
-              <p className="face-shape-name">{result?.shape || savedShape}</p>
-              <p className="face-analysis-help">
-                {result
-                  ? `Detected ${result.landmarksDetected} facial landmarks and compared your facial proportions.`
-                  : "This result is saved in your grooming profile for future recommendations."}
-              </p>
-              {result && (
-                <dl className="face-measurements">
-                  {measurements.map(({ key, label }) => (
-                    <div key={key}>
-                      <dt>{label}</dt>
-                      <dd>{result.measurements[key].toFixed(2)}×</dd>
+            <div className="face-shapes-list" role="list">
+              {faceShapes.map((item) => {
+                const selected = displayedShape === item.shape;
+                return (
+                  <article
+                    key={item.shape}
+                    role="listitem"
+                    className={`face-shape-card${selected ? " is-detected" : ""}`}
+                    aria-current={selected ? "true" : undefined}
+                  >
+                    <FaceShapeSilhouette shape={item.shape} />
+                    <div>
+                      <strong>{item.shape}</strong>
+                      <span>{item.note}</span>
                     </div>
-                  ))}
-                </dl>
-              )}
-              {resultDate && (
-                <p className="face-analysis-date">
-                  Last analyzed {new Date(resultDate).toLocaleDateString()}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="face-analysis-help">
-              Your result will appear here and be saved to your profile after analysis.
-            </p>
-          )}
-          <div className="face-shapes-list">
-            <span>Oval</span><span>Round</span><span>Square</span>
-            <span>Heart</span><span>Diamond</span><span>Oblong</span>
-          </div>
-        </aside>
-      </div>
+                  </article>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      </form>
     </div>
   );
 }
 
-function FaceOutline() {
+function PortraitChamber({
+  kicker,
+  analyzing,
+  live,
+  children,
+}: {
+  kicker: string;
+  analyzing: boolean;
+  live: boolean;
+  children: ReactNode;
+}) {
   return (
-    <svg viewBox="0 0 120 140" aria-hidden="true">
-      <path d="M60 12c-24 0-40 19-40 46 0 34 17 64 40 72 23-8 40-38 40-72 0-27-16-46-40-46Z" />
-      <path d="M43 61h2m30 0h2M48 91c7 5 17 5 24 0" />
-      <path d="M19 54h20m42 0h20M60 20v16m0 42v4" />
+    <section className={`atelier-chamber${analyzing ? " is-analyzing" : ""}${live ? " is-live" : ""}`}>
+      <p className="atelier-chamber-kicker">{kicker}</p>
+      {children}
+      {live ? null : <LandmarkOverlay />}
+      <span className="atelier-scan-beam" aria-hidden="true" />
+    </section>
+  );
+}
+
+function LandmarkOverlay() {
+  return (
+    <svg className="atelier-landmarks" viewBox="0 0 120 160" aria-hidden="true">
+      <g fill="none" stroke="#d4a07a" strokeWidth="0.7" opacity="0.55">
+        <path d="M38 58 L82 58" />
+        <path d="M44 70 L76 70" />
+        <path d="M60 48 L60 92" />
+        <path d="M42 92 L78 92" />
+        <path d="M48 108 L72 108" />
+        <path d="M38 58 L28 86 L48 108 L60 124 L72 108 L92 86 L82 58" />
+      </g>
+      {[
+        [38, 58], [82, 58], [44, 70], [76, 70], [60, 48], [60, 78], [60, 92],
+        [42, 92], [78, 92], [48, 108], [72, 108], [60, 124], [28, 86], [92, 86],
+      ].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill="#f0d5a8" />
+      ))}
+    </svg>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="atelier-card-icon" aria-hidden="true">
+      <path d="M12 3 5 6.2v5.3c0 4.2 2.9 7.9 7 8.9 4.1-1 7-4.7 7-8.9V6.2L12 3Z" />
+      <path d="M9 12.1 11 14l4-4.2" />
+    </svg>
+  );
+}
+
+function FaceShapeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="atelier-card-icon" aria-hidden="true">
+      <path d="M12 3.5c-3.6 0-6.2 3.2-6.2 7.2 0 4.4 2.4 8.2 6.2 9.3 3.8-1.1 6.2-4.9 6.2-9.3 0-4-2.6-7.2-6.2-7.2Z" />
+    </svg>
+  );
+}
+
+function FaceShapeSilhouette({ shape }: { shape: FaceShape }) {
+  const paths: Record<FaceShape, string> = {
+    Oval: "M18 8 C10 8 6 18 6 28 C6 42 11 52 18 56 C25 52 30 42 30 28 C30 18 26 8 18 8Z",
+    Round: "M18 10 C11 10 7 16 7 26 C7 40 11 52 18 54 C25 52 29 40 29 26 C29 16 25 10 18 10Z",
+    Square: "M9 12 C9 9 12 8 18 8 C24 8 27 9 27 12 L27 46 C27 51 24 54 18 54 C12 54 9 51 9 46Z",
+    Heart: "M18 8 C11 8 7 14 8 22 C10 30 14 42 18 56 C22 42 26 30 28 22 C29 14 25 8 18 8Z",
+    Diamond: "M18 7 L28 26 L18 56 L8 26Z",
+    Oblong: "M18 6 C12 6 9 14 9 28 C9 46 12 56 18 58 C24 56 27 46 27 28 C27 14 24 6 18 6Z",
+  };
+
+  return (
+    <svg viewBox="0 0 36 64" className="face-shape-silhouette" aria-hidden="true">
+      <path d={paths[shape]} />
     </svg>
   );
 }

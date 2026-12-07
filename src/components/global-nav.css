@@ -1,0 +1,133 @@
+.global-nav {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(240, 207, 195, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 246, 239, 0.58);
+  box-shadow: 0 12px 36px rgba(74, 32, 64, 0.16);
+  transform: translateX(-50%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.global-nav form {
+  display: flex;
+  margin: 0;
+}
+
+.global-nav-item {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #4a2040;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.global-nav-item svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.global-nav-item:hover,
+.global-nav-item:focus-visible {
+  background: rgba(74, 32, 64, 0.08);
+  outline: none;
+}
+
+.global-nav-item.is-active {
+  background: #4a2040;
+  color: #fff6ef;
+}
+
+.global-nav-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #4a2040;
+  color: #fff6ef;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.global-nav-item:hover .global-nav-tooltip,
+.global-nav-item:focus-visible .global-nav-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.global-nav--rail {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  transform: none;
+}
+
+.global-nav--rail .global-nav-item {
+  width: 38px;
+  height: 38px;
+  color: #fff6ef;
+}
+
+.global-nav--rail .global-nav-item:hover,
+.global-nav--rail .global-nav-item:focus-visible {
+  background: rgba(255, 246, 239, 0.16);
+}
+
+.global-nav--rail .global-nav-item.is-active {
+  background: #d4a07a;
+  color: #4a2040;
+}
+
+.global-nav--rail .global-nav-tooltip {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+@media (max-width: 520px) {
+  .global-nav {
+    gap: 2px;
+    padding: 7px 8px;
+    bottom: 12px;
+  }
+
+  .global-nav-item {
+    width: 40px;
+    height: 40px;
+  }
+
+  .global-nav--rail {
+    bottom: auto;
+  }
+}

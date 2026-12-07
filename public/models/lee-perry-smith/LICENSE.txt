@@ -1,0 +1,12 @@
+Lee Perry-Smith 3D head
+Copyright Infinite Realities / Lee Perry-Smith
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Source files (geometry and texture maps) are the copies bundled with the
+three.js examples at:
+https://github.com/mrdoob/three.js/tree/r170/examples/models/gltf/LeePerrySmith
+
+This asset is used as a local visual for Trimmer — The Face Atelier.
+It is not used as a biometric identity model and is not claimed to perform
+live landmark detection.

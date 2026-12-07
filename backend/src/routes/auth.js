@@ -249,10 +249,8 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
     const token = assignVerificationToken(user);
     await user.save();
 
-    const verifyUrl = verificationLink(token);
-    let mailResult;
     try {
-      mailResult = await sendVerificationEmail(user, verifyUrl);
+      await sendVerificationEmail(user, verificationLink(token));
     } catch (mailError) {
       console.error("Verification email failed:", mailError);
       await User.deleteOne({ _id: user._id });
@@ -267,10 +265,7 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
       email,
       message: "Account created. Check your email and confirm your address before signing in.",
       recoveryKeys,
-      recoveryKeysNotice: "Save these five keys now. They are shown only once and each key can be reused.",
-      ...(env.NODE_ENV === "development" && !mailResult?.delivered
-        ? { devVerificationUrl: verifyUrl }
-        : {})
+      recoveryKeysNotice: "Save these five keys now. They are shown only once and each key can be reused."
     });
   } catch (error) {
     return next(error);

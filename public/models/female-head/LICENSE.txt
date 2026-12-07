@@ -1,0 +1,8 @@
+Female Head Bust
+Source: https://mint.gg/free-3d-models/female-head-bust
+License: CC0 1.0 Universal (public domain dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The published GLB includes embedded diffuse, ORM and normal maps.
+Trimmer uses this mesh as a decorative female portrait in The Face Atelier.
+It is not a biometric identity model and is not used to generate analysis results.

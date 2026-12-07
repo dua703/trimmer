@@ -7,7 +7,6 @@ import {
   createGroomingAssessment,
   deleteGroomingAssessment,
 } from "@/app/actions/assessments";
-import { logoutExpressSession } from "@/app/actions/google-auth";
 import type { ActionState } from "@/lib/module-action-state";
 import type {
   GroomingAssessmentRecord,
@@ -229,16 +228,7 @@ export function GroomingAssessmentDashboard({
               {item.label}
             </button>
           ))}
-          {preview
-            ? <span className="ga-rail-link">Face Shape Analysis</span>
-            : <a className="ga-rail-link" href="/face-analysis">Face Shape Analysis</a>}
-          {preview
-            ? <span className="ga-rail-link">Your Profile</span>
-            : <a className="ga-rail-link" href="/dashboard">Your Profile</a>}
         </nav>
-        {preview
-          ? <button className="ga-rail-link ga-signout" type="button">Sign Out</button>
-          : <form action={logoutExpressSession}><button className="ga-rail-link ga-signout" type="submit">Sign Out</button></form>}
       </aside>
 
       <div className="ga-stage">

@@ -1,7 +1,7 @@
 
 import * as z from "zod";
 
-export const PASSWORD_REQUIREMENTS = [
+export const passwordRequirements = [
   {
     id: "length",
     label: "At least 8 characters",
@@ -28,7 +28,9 @@ const passwordSchema = z
   .string()
   .min(8, { error: "Password must contain at least 8 characters." })
   .max(128, { error: "Password must contain at most 128 characters." })
-  .regex(/[A-Z]/, { error: "Password must contain at least one capital letter." })
+  .regex(/[A-Z]/, {
+    error: "Password must contain at least one capital letter.",
+  })
   .regex(/[0-9]/, { error: "Password must contain a number." })
   .regex(/[^A-Za-z0-9\s]/, {
     error: "Password must contain a special character.",
@@ -181,7 +183,7 @@ export type AuthFormState = {
     confirmPassword?: string[];
   };
   message?: string;
-  pendingVerification?: { email: string; devVerificationUrl?: string };
+  pendingVerification?: { email: string };
   unverifiedEmail?: string;
 } | undefined;
 
