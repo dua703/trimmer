@@ -1,4 +1,5 @@
 const express = require("express");
+const { rateLimit } = require("express-rate-limit");
 const mongoose = require("mongoose");
 const multer = require("multer");
 const { z } = require("zod");
@@ -168,7 +169,15 @@ router.post("/analyze", (req, res, next) => {
   }
 });
 
-router.post("/face-analysis", (req, res, next) => {
+const liveFaceAnalysisLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 240,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Live scan rate limit reached. Pause briefly and try again." }
+});
+
+function handleFaceUpload(req, res, next) {
   faceImageUpload(req, res, (error) => {
     if (error?.code === "LIMIT_FILE_SIZE") {
       return res.status(413).json({ error: "The face photo must be 5 MB or smaller." });
@@ -179,7 +188,43 @@ router.post("/face-analysis", (req, res, next) => {
     if (error) return next(error);
     return next();
   });
-}, async (req, res, next) => {
+}
+
+async function validateAndAnalyzeFaceRequest(req) {
+  if (!z.literal("true").safeParse(req.body?.consent).success) {
+    const error = new Error("Confirm that you consent to temporary face-photo analysis.");
+    error.status = 400;
+    throw error;
+  }
+  if (!req.file) {
+    const error = new Error("Choose a face photo to analyze.");
+    error.status = 400;
+    throw error;
+  }
+
+  const { fileTypeFromBuffer } = await fileType;
+  const detectedType = await fileTypeFromBuffer(req.file.buffer);
+  if (!detectedType || !allowedImageTypes.has(detectedType.mime)) {
+    const error = new Error("The uploaded file is not a valid JPEG, PNG, or WebP image.");
+    error.status = 400;
+    throw error;
+  }
+
+  return analyzeFaceImage(req.file, detectedType.mime);
+}
+
+router.post("/face-analysis/live", liveFaceAnalysisLimiter, handleFaceUpload, async (req, res, next) => {
+  try {
+    const analysis = await validateAndAnalyzeFaceRequest(req);
+    return res.status(200).json({
+      faceAnalysis: { ...analysis, analyzedAt: new Date() }
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/face-analysis", handleFaceUpload, async (req, res, next) => {
   try {
     if (!z.literal("true").safeParse(req.body?.consent).success) {
       return res.status(400).json({ error: "Confirm that you consent to temporary face-photo analysis." });
@@ -191,15 +236,7 @@ router.post("/face-analysis", (req, res, next) => {
     const user = await User.findById(req.auth.userId);
     if (!user) return res.status(404).json({ error: "Profile not found." });
 
-    const { fileTypeFromBuffer } = await fileType;
-    const detectedType = await fileTypeFromBuffer(req.file.buffer);
-    if (!detectedType || !allowedImageTypes.has(detectedType.mime)) {
-      return res.status(400).json({
-        error: "The uploaded file is not a valid JPEG, PNG, or WebP image."
-      });
-    }
-
-    const analysis = await analyzeFaceImage(req.file, detectedType.mime);
+    const analysis = await validateAndAnalyzeFaceRequest(req);
     const analyzedAt = new Date();
     user.groomingProfile.faceShape = analysis.shape;
     user.groomingProfile.faceShapeAnalyzedAt = analyzedAt;

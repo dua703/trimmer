@@ -236,6 +236,79 @@ test("face analysis requires consent and saves only the shape result to the prof
   }
 });
 
+test("live face-analysis scans frames via AI service without overwriting saved profile", async () => {
+  const originalFindOne = Session.findOne;
+  const originalFindById = User.findById;
+  const originalFetch = global.fetch;
+  let saveCalls = 0;
+  let analysisRequests = 0;
+  const userId = "65c000000000000000000004";
+  const sessionId = "65c000000000000000000005";
+
+  Session.findOne = async (query) => ({ _id: query._id, userId: query.userId });
+  User.findById = async () => ({
+    groomingProfile: { faceShape: null, faceShapeAnalyzedAt: null },
+    async save() {
+      saveCalls += 1;
+    }
+  });
+  global.fetch = async (input, options) => {
+    if (String(input) === "http://127.0.0.1:8000/face-shape") {
+      analysisRequests += 1;
+      assert.equal(options.body.get("consent"), "true");
+      return new Response(JSON.stringify({
+        shape: "Diamond",
+        measurements: {
+          faceLengthToCheekboneWidth: 1.32,
+          foreheadToCheekboneWidth: 0.86,
+          jawToCheekboneWidth: 0.82,
+          eyeSpanToCheekboneWidth: 0.52
+        },
+        landmarksDetected: 468
+      }), { status: 200 });
+    }
+    return originalFetch(input, options);
+  };
+
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/assessments/face-analysis/live`;
+    const authorization = `Bearer ${createAccessToken(userId, sessionId)}`;
+
+    const noConsentForm = new FormData();
+    noConsentForm.set("image", new Blob([tinyPng()], { type: "image/png" }), "frame.png");
+    const noConsent = await originalFetch(url, {
+      method: "POST",
+      headers: { authorization },
+      body: noConsentForm
+    });
+    assert.equal(noConsent.status, 400);
+    assert.equal(analysisRequests, 0);
+
+    const form = new FormData();
+    form.set("consent", "true");
+    form.set("image", new Blob([tinyPng()], { type: "image/png" }), "frame.png");
+    const response = await originalFetch(url, {
+      method: "POST",
+      headers: { authorization },
+      body: form
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(analysisRequests, 1);
+    assert.equal(saveCalls, 0);
+    assert.equal(body.faceAnalysis.shape, "Diamond");
+    assert.equal(body.faceAnalysis.landmarksDetected, 468);
+  } finally {
+    Session.findOne = originalFindOne;
+    User.findById = originalFindById;
+    global.fetch = originalFetch;
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
 test("face-analysis service reports when the configured AI server is outdated", async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });

@@ -2,10 +2,19 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
-import { analyzeFaceShape } from "@/app/actions/face-analysis";
-import type { FaceShape } from "@/lib/face-analysis";
+import { analyzeFaceShape, type FaceAnalysisActionState } from "@/app/actions/face-analysis";
+import type { FaceAnalysisResult, FaceShape } from "@/lib/face-analysis";
 
 const FaceAtelierStage = dynamic(
   () => import("./face-atelier-stage").then((mod) => mod.FaceAtelierStage),
@@ -17,6 +26,7 @@ const FaceAtelierStage = dynamic(
 
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxBytes = 5 * 1024 * 1024;
+const liveScanIntervalMs = 2000;
 const faceShapes: Array<{ shape: FaceShape; note: string }> = [
   { shape: "Oval", note: "Balanced length and width" },
   { shape: "Round", note: "Soft, equal contours" },
@@ -26,6 +36,36 @@ const faceShapes: Array<{ shape: FaceShape; note: string }> = [
   { shape: "Oblong", note: "Elongated, refined length" },
 ];
 
+async function captureVideoFrame(
+  video: HTMLVideoElement,
+  maxWidth: number,
+  quality: number,
+): Promise<File | null> {
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    return null;
+  }
+
+  const scale = video.videoWidth > maxWidth ? maxWidth / video.videoWidth : 1;
+  const width = Math.max(1, Math.round(video.videoWidth * scale));
+  const height = Math.max(1, Math.round(video.videoHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    return null;
+  }
+
+  context.drawImage(video, 0, 0, width, height);
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", quality),
+  );
+  if (!blob) {
+    return null;
+  }
+  return new File([blob], `live-face-${Date.now()}.jpg`, { type: "image/jpeg" });
+}
+
 export function FaceAnalysisClient({
   savedShape,
   analyzedAt,
@@ -33,19 +73,66 @@ export function FaceAnalysisClient({
   savedShape: FaceShape | null;
   analyzedAt: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(analyzeFaceShape, undefined);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>();
+  const [consented, setConsented] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string>();
   const [clientError, setClientError] = useState<string>();
+
+  const [liveResult, setLiveResult] = useState<FaceAnalysisResult | null>(null);
+  const [liveScanning, setLiveScanning] = useState(false);
+  const [livePaused, setLivePaused] = useState(false);
+  const [liveHint, setLiveHint] = useState<string>();
+  const [liveSaveState, setLiveSaveState] = useState<FaceAnalysisActionState>(undefined);
+  const [savingLive, startSaveLive] = useTransition();
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastLiveFrameRef = useRef<File | null>(null);
   const router = useRouter();
 
+  const submitPortrait = useCallback(
+    async (
+      prevState: FaceAnalysisActionState,
+    ): Promise<FaceAnalysisActionState> => {
+      if (!selectedFile) {
+        return { error: "Choose a face photo to analyze." };
+      }
+      if (!consented) {
+        return { error: "Confirm consent before analyzing your photo." };
+      }
+      const payload = new FormData();
+      payload.set("consent", "true");
+      payload.set("image", selectedFile, selectedFile.name);
+      const outcome = await analyzeFaceShape(prevState, payload);
+      if (outcome?.faceAnalysis) {
+        setLiveSaveState(undefined);
+        setLiveResult(null);
+      }
+      return outcome;
+    },
+    [selectedFile, consented],
+  );
+
+  const [portraitState, formAction, pendingPortrait] = useActionState(
+    submitPortrait,
+    undefined,
+  );
+
+  const latestSaved = liveSaveState?.faceAnalysis ?? portraitState?.faceAnalysis;
+  const activeFeedback = liveSaveState ?? portraitState;
+  const busy = pendingPortrait || savingLive;
+  const canLiveScan = Boolean(stream && consented && !livePaused && !savingLive);
+  const activeLiveScanning = canLiveScan && liveScanning;
+
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
+    const video = videoRef.current;
+    if (video) {
+      video.srcObject = stream;
+      if (stream) {
+        video.play().catch(() => {});
+      }
     }
     return () => stream?.getTracks().forEach((track) => track.stop());
   }, [stream]);
@@ -57,10 +144,91 @@ export function FaceAnalysisClient({
   }, [previewUrl]);
 
   useEffect(() => {
-    if (state?.faceAnalysis) {
+    if (latestSaved) {
       router.refresh();
     }
-  }, [state?.faceAnalysis, router]);
+  }, [latestSaved, router]);
+
+  useEffect(() => {
+    if (!canLiveScan) {
+      return;
+    }
+
+    let cancelled = false;
+    let timerId: number | undefined;
+    let controller: AbortController | null = null;
+
+    const runScanLoop = async () => {
+      if (cancelled) return;
+      const video = videoRef.current;
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+        timerId = window.setTimeout(runScanLoop, 450);
+        return;
+      }
+
+      setLiveScanning(true);
+      try {
+        const frame = await captureVideoFrame(video, 640, 0.8);
+        if (cancelled) return;
+        if (!frame) {
+          timerId = window.setTimeout(runScanLoop, 600);
+          return;
+        }
+
+        const payload = new FormData();
+        payload.set("consent", "true");
+        payload.set("image", frame, frame.name);
+
+        controller = new AbortController();
+        const response = await fetch("/api/face-analysis/live", {
+          method: "POST",
+          body: payload,
+          signal: controller.signal,
+        });
+        const body = (await response.json().catch(() => ({}))) as {
+          faceAnalysis?: FaceAnalysisResult;
+          error?: string;
+        };
+        if (cancelled) return;
+
+        if (response.ok && body.faceAnalysis) {
+          lastLiveFrameRef.current = frame;
+          setLiveResult(body.faceAnalysis);
+          setLiveHint(undefined);
+          setCameraError(undefined);
+        } else if (response.status === 400) {
+          setLiveHint(body.error || "Center one face clearly in view.");
+        } else {
+          setCameraError(body.error || "Live AI scanning paused because the service could not respond.");
+          setLivePaused(true);
+          return;
+        }
+      } catch (error) {
+        if (cancelled || (error instanceof DOMException && error.name === "AbortError")) {
+          return;
+        }
+        setCameraError("Unable to reach the AI service for live analysis.");
+        setLivePaused(true);
+        return;
+      } finally {
+        if (!cancelled) {
+          setLiveScanning(false);
+        }
+      }
+
+      if (!cancelled) {
+        timerId = window.setTimeout(runScanLoop, liveScanIntervalMs);
+      }
+    };
+
+    timerId = window.setTimeout(runScanLoop, 500);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      controller?.abort();
+    };
+  }, [canLiveScan]);
 
   function rejectFile(message: string) {
     setClientError(message);
@@ -84,30 +252,33 @@ export function FaceAnalysisClient({
       return;
     }
     setClientError(undefined);
+    setLiveSaveState(undefined);
     setSelectedFile(file);
     setPreviewUrl((current) => {
       if (current) URL.revokeObjectURL(current);
       return URL.createObjectURL(file);
     });
-    setStream(null);
-    if (fileInputRef.current) {
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      fileInputRef.current.files = transfer.files;
-    }
   }
 
   async function startCamera() {
     setCameraError(undefined);
+    setLiveHint(undefined);
+    setLivePaused(false);
+    setLiveSaveState(undefined);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError("Camera capture is not available in this browser. Upload a photo instead.");
       return;
     }
     try {
-      setStream(await navigator.mediaDevices.getUserMedia({
+      const nextStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: "user" },
-      }));
+        video: {
+          facingMode: "user",
+          width: { ideal: 960 },
+          height: { ideal: 720 },
+        },
+      });
+      setStream(nextStream);
     } catch {
       setCameraError("Camera access was unavailable. Check your browser permission or upload a photo.");
     }
@@ -115,44 +286,81 @@ export function FaceAnalysisClient({
 
   function stopCamera() {
     setStream(null);
+    setLiveScanning(false);
+    setLivePaused(false);
+    setLiveHint(undefined);
+    setLiveResult(null);
+    lastLiveFrameRef.current = null;
   }
 
-  async function capturePhoto() {
-    const video = videoRef.current;
-    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
-      setCameraError("Wait for the camera preview before taking a photo.");
+  function saveLiveResult() {
+    setCameraError(undefined);
+    if (!consented) {
+      setCameraError("Check Consent below before saving a live face analysis.");
       return;
     }
 
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
-    if (!context) {
-      setCameraError("The camera image could not be captured. Upload a photo instead.");
-      return;
-    }
-    context.drawImage(video, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
-    if (!blob) {
-      setCameraError("The camera image could not be captured. Upload a photo instead.");
-      return;
-    }
-    chooseFile(new File([blob], `face-photo-${Date.now()}.jpg`, { type: "image/jpeg" }));
+    startSaveLive(async () => {
+      const video = videoRef.current;
+      const frame =
+        (video ? await captureVideoFrame(video, 1280, 0.92) : null) ||
+        lastLiveFrameRef.current;
+
+      if (!frame) {
+        setCameraError("Wait for the camera preview before saving your live face shape.");
+        return;
+      }
+
+      const payload = new FormData();
+      payload.set("consent", "true");
+      payload.set("image", frame, frame.name);
+      const outcome = await analyzeFaceShape(undefined, payload);
+      setLiveSaveState(outcome);
+      if (outcome?.faceAnalysis) {
+        setLiveResult(outcome.faceAnalysis);
+        setLiveHint(undefined);
+      }
+    });
   }
 
   function validateSubmit(event: FormEvent<HTMLFormElement>) {
     if (!selectedFile) {
       event.preventDefault();
-      setClientError("Choose or capture a face photo before continuing.");
-    } else {
-      setClientError(undefined);
+      setClientError("Choose a face photo before continuing.");
+      return;
     }
+    if (!consented) {
+      event.preventDefault();
+      setClientError("Confirm consent before analyzing your photo.");
+      return;
+    }
+    setClientError(undefined);
   }
 
-  const result = state?.faceAnalysis;
-  const resultDate = result?.analyzedAt || analyzedAt;
-  const displayedShape = result?.shape || savedShape;
+  const showingLiveReading = Boolean(stream && liveResult && (!latestSaved || liveResult.analyzedAt >= latestSaved.analyzedAt));
+  const activeAnalysis = showingLiveReading ? liveResult : latestSaved;
+  const displayedShape = activeAnalysis?.shape || savedShape;
+  const resultDate = showingLiveReading
+    ? null
+    : latestSaved?.analyzedAt || analyzedAt;
+
+  const liveBadgeText = !stream
+    ? null
+    : !consented
+      ? "Check consent below to start live AI scan"
+      : savingLive
+        ? "Saving to profile…"
+        : livePaused
+          ? liveResult
+            ? `Paused · ${liveResult.shape}`
+            : "Live scan paused"
+          : liveResult
+            ? `Live AI · ${liveResult.shape} (${liveResult.landmarksDetected} pts)`
+            : liveHint
+              ? liveHint
+              : activeLiveScanning
+                ? "Scanning face landmarks…"
+                : "Starting live AI scan…";
 
   return (
     <div className="face-analysis-content">
@@ -167,8 +375,7 @@ export function FaceAnalysisClient({
           name="image"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          capture="user"
-          disabled={pending}
+          disabled={busy}
           className="atelier-file-input"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -179,10 +386,10 @@ export function FaceAnalysisClient({
         <div className="atelier-chambers">
           <PortraitChamber
             kicker="Portrait Analysis"
-            analyzing={pending}
+            analyzing={pendingPortrait}
             live={Boolean(previewUrl)}
           >
-            <FaceAtelierStage portrait="female" analyzing={pending} />
+            <FaceAtelierStage portrait="female" analyzing={pendingPortrait} />
             {previewUrl ? (
               <div className="atelier-feed">
                 <Image
@@ -198,7 +405,7 @@ export function FaceAnalysisClient({
               <button
                 className="face-upload-control"
                 type="button"
-                disabled={pending}
+                disabled={busy}
                 onClick={() => fileInputRef.current?.click()}
               >
                 {selectedFile ? "Replace photo" : "Upload a Photo"}
@@ -208,10 +415,10 @@ export function FaceAnalysisClient({
 
           <PortraitChamber
             kicker="Live Analysis"
-            analyzing={pending}
+            analyzing={activeLiveScanning || savingLive}
             live={Boolean(stream)}
           >
-            <FaceAtelierStage portrait="male" analyzing={pending} />
+            <FaceAtelierStage portrait="male" analyzing={activeLiveScanning || savingLive} />
             <video
               ref={videoRef}
               className={stream ? "atelier-feed-video" : "atelier-hidden-video"}
@@ -221,18 +428,57 @@ export function FaceAnalysisClient({
               aria-label={stream ? "Live camera preview" : undefined}
               aria-hidden={stream ? undefined : true}
             />
+            {liveBadgeText ? (
+              <div
+                className={`atelier-live-status${liveResult && !livePaused ? " is-detected" : ""}`}
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className={`atelier-live-dot${activeLiveScanning ? " is-active" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>{liveBadgeText}</span>
+              </div>
+            ) : null}
             <div className="atelier-chamber-actions">
               {stream ? (
                 <>
-                  <button className="face-secondary-button" type="button" onClick={capturePhoto} disabled={pending}>
-                    Take photo
+                  <button
+                    className="face-secondary-button"
+                    type="button"
+                    onClick={saveLiveResult}
+                    disabled={busy || !consented}
+                  >
+                    {savingLive ? "Saving…" : "Save live result"}
                   </button>
-                  <button className="face-text-button" type="button" onClick={stopCamera} disabled={pending}>
+                  <button
+                    className="face-secondary-button"
+                    type="button"
+                    onClick={() => {
+                      setCameraError(undefined);
+                      setLivePaused((paused) => !paused);
+                    }}
+                    disabled={busy || !consented}
+                  >
+                    {livePaused ? "Resume scan" : "Pause scan"}
+                  </button>
+                  <button
+                    className="face-text-button"
+                    type="button"
+                    onClick={stopCamera}
+                    disabled={busy}
+                  >
                     Close camera
                   </button>
                 </>
               ) : (
-                <button className="face-secondary-button" type="button" onClick={startCamera} disabled={pending}>
+                <button
+                  className="face-secondary-button"
+                  type="button"
+                  onClick={startCamera}
+                  disabled={busy}
+                >
                   Use Camera
                 </button>
               )}
@@ -247,33 +493,60 @@ export function FaceAnalysisClient({
               <h2>Consent</h2>
             </div>
             <label className="face-consent">
-              <input type="checkbox" name="consent" value="true" required disabled={pending} />
+              <input
+                type="checkbox"
+                name="consent"
+                value="true"
+                checked={consented}
+                onChange={(event) => {
+                  setConsented(event.target.checked);
+                  if (event.target.checked) {
+                    setClientError(undefined);
+                    setCameraError(undefined);
+                  }
+                }}
+                disabled={busy}
+              />
               <span>
-                I agree to let Trimmer temporarily process my photo to analyze my face shape. My
-                photo will not be saved.
+                I agree to let Trimmer temporarily process my photo or live camera frames to analyze
+                my face shape. No images are saved.
               </span>
             </label>
-            {selectedFile ? <p className="face-selected-file">Selected: {selectedFile.name}</p> : null}
+            {selectedFile ? <p className="face-selected-file">Selected portrait: {selectedFile.name}</p> : null}
+            {stream && !consented ? (
+              <p className="face-selected-file">
+                Camera is ready — check Consent above to start live AI face-shape scanning.
+              </p>
+            ) : null}
             {cameraError ? <p className="face-error" role="alert">{cameraError}</p> : null}
             {clientError ? <p className="face-error" role="alert">{clientError}</p> : null}
-            {state?.error ? <p className="face-error" role="alert">{state.error}</p> : null}
-            {state?.message ? <p className="face-success" role="status">{state.message}</p> : null}
-            <button className="face-submit-button" type="submit" disabled={pending || !selectedFile}>
-              {pending ? "Analyzing…" : "Analyze My Face"}
+            {activeFeedback?.error ? <p className="face-error" role="alert">{activeFeedback.error}</p> : null}
+            {activeFeedback?.message ? <p className="face-success" role="status">{activeFeedback.message}</p> : null}
+            <button
+              className="face-submit-button"
+              type="submit"
+              disabled={busy || !selectedFile || !consented}
+            >
+              {pendingPortrait ? "Analyzing…" : "Analyze Portrait"}
             </button>
           </section>
 
           <aside className="atelier-card atelier-result" aria-live="polite">
             <div className="atelier-card-title">
               <FaceShapeIcon />
-              <h2>Your Saved Face Shape</h2>
+              <h2>{showingLiveReading ? "Live AI Face Shape" : "Your Saved Face Shape"}</h2>
             </div>
             {displayedShape ? (
               <div className="atelier-shape-reading">
                 <FaceShapeSilhouette shape={displayedShape} />
                 <div>
                   <p className="face-shape-name">{displayedShape}</p>
-                  {resultDate ? (
+                  {showingLiveReading ? (
+                    <p className="face-analysis-date">
+                      Live reading from camera ({liveResult?.landmarksDetected ?? 468} landmarks) — click
+                      {" "}<strong>Save live result</strong> to update your profile.
+                    </p>
+                  ) : resultDate ? (
                     <p className="face-analysis-date">
                       Last analyzed {new Date(resultDate).toLocaleDateString()}
                     </p>
@@ -281,8 +554,31 @@ export function FaceAnalysisClient({
                 </div>
               </div>
             ) : (
-              <p className="face-analysis-help">Your face shape will appear here after analysis.</p>
+              <p className="face-analysis-help">
+                Upload a portrait or turn on your camera with Consent checked to see your AI face
+                shape.
+              </p>
             )}
+            {activeAnalysis?.measurements ? (
+              <dl className="face-measurements" aria-label="Facial proportion measurements">
+                <div>
+                  <dt>Length / Cheekbone</dt>
+                  <dd>{activeAnalysis.measurements.faceLengthToCheekboneWidth.toFixed(2)}×</dd>
+                </div>
+                <div>
+                  <dt>Forehead / Cheekbone</dt>
+                  <dd>{activeAnalysis.measurements.foreheadToCheekboneWidth.toFixed(2)}×</dd>
+                </div>
+                <div>
+                  <dt>Jaw / Cheekbone</dt>
+                  <dd>{activeAnalysis.measurements.jawToCheekboneWidth.toFixed(2)}×</dd>
+                </div>
+                <div>
+                  <dt>Eye Span / Cheekbone</dt>
+                  <dd>{activeAnalysis.measurements.eyeSpanToCheekboneWidth.toFixed(2)}×</dd>
+                </div>
+              </dl>
+            ) : null}
             <div className="face-shapes-list" role="list">
               {faceShapes.map((item) => {
                 const selected = displayedShape === item.shape;

@@ -40,6 +40,7 @@ app.use("/profile", rateLimit({
 app.use("/assessments", rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 60,
+  skip: (req) => req.path === "/face-analysis/live",
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many assessment requests. Try again later." }

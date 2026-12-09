@@ -130,6 +130,52 @@
   backdrop-filter: blur(10px);
 }
 
+.atelier-live-status {
+  position: absolute;
+  z-index: 6;
+  top: 14px;
+  right: 16px;
+  max-width: calc(100% - 175px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid #d4a07a66;
+  border-radius: 999px;
+  background: #2b1224d9;
+  color: #fff6ef;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  backdrop-filter: blur(10px);
+}
+
+.atelier-live-status.is-detected {
+  border-color: #7cd4a199;
+}
+
+.atelier-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--rose-gold);
+}
+
+.atelier-live-status.is-detected .atelier-live-dot {
+  background: #5bd68f;
+}
+
+.atelier-live-dot.is-active {
+  animation: atelier-live-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes atelier-live-pulse {
+  0%,
+  100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
 .atelier-stage,
 .atelier-stage canvas,
 .atelier-feed,
@@ -548,6 +594,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .atelier-scan-beam,
+  .atelier-live-dot,
   .atelier-chamber,
   .face-shape-card,
   .face-upload-control,
