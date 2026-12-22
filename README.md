@@ -40,3 +40,13 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 The authenticated `/face-analysis` page accepts a JPEG, PNG, or WebP photo upload or a live camera capture. The Python AI service uses MediaPipe Face Mesh landmarks to estimate one of six face shapes from facial proportions. The uploaded image is processed in memory and is not stored; only the detected shape and analysis date are saved to the user's grooming profile. The result is a cosmetic estimate, not a validated diagnosis.
 
 Install the AI service dependencies from `trimmer-ai/requirements.txt` and start it with `python app.py` from the `trimmer-ai` directory. The backend forwards consented image data to the configured AI service and persists only the result.
+
+## AI Hairstyle & Beard Recommendations
+
+The authenticated Style Studio in `/assessment` uses the existing face-shape result when available, so it does not ask for a second face-shape scan. Otherwise, the same consented photo is used for face-shape, hair-texture, and beard-presence inference. Photos are processed in memory and are not saved. Hair length/density and beard density/growth pattern can optionally be selected by the user because the configured models do not infer those traits; recommendations can be generated without them and omit unknown traits from compatibility scores.
+
+Recommendations are ranked with a transparent compatibility score based on the available face shape and selected/detected traits. It is not a model confidence score. Results, model estimates, and user traits are stored in MongoDB; favorites and consultation requests are private to the signed-in user.
+
+For expert consultation, configure `EXPERT_EMAIL`, `EXPERT_PORTAL_TOKEN` (at least 32 characters), SMTP credentials, and the optional `CONSULTATION_FEE_AMOUNT`, `CONSULTATION_FEE_CURRENCY`, and `CONSULTATION_PAYMENT_OPTIONS` in `backend/.env`. The token protects the separate `/expert/consultations` response portal. Payment methods are informational; this app does not collect payments. Leave the expert email/token unset to disable consultation requests.
+
+The locally served hairstyle/beard reference photography in `public/styles/` is from Unsplash and is used under the Unsplash License.

@@ -104,7 +104,8 @@ async function ExpressDashboard() {
     }
     return (
       <main className="min-h-full bg-cream px-6 py-16 text-muted">
-        Signed in, but the profile service is unavailable.
+        Signed in, but the profile request failed:{" "}
+        {error instanceof Error ? error.message : "Unknown service error."}
       </main>
     );
   }

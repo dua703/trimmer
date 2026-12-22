@@ -59,10 +59,16 @@ export async function getProfile() {
   if (response.status === 401) {
     return null;
   }
+  const body = (await response.json().catch(() => ({}))) as {
+    profile?: Profile;
+    error?: string;
+  };
   if (!response.ok) {
-    throw new Error("The profile service is temporarily unavailable.");
+    throw new Error(
+      body.error || `Profile service returned HTTP ${response.status}.`,
+    );
   }
-  return (await response.json()) as { profile: Profile };
+  return body as { profile: Profile };
 }
 
 export async function getAssessments() {
@@ -77,9 +83,14 @@ export async function getAssessments() {
   if (response.status === 401) {
     return [];
   }
+  const body = (await response.json().catch(() => ({}))) as {
+    assessments?: Assessment[];
+    error?: string;
+  };
   if (!response.ok) {
-    throw new Error("Assessment history is temporarily unavailable.");
+    throw new Error(
+      body.error || `Assessment history returned HTTP ${response.status}.`,
+    );
   }
-  const body = (await response.json()) as { assessments: Assessment[] };
-  return body.assessments;
+  return body.assessments || [];
 }

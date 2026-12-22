@@ -73,4 +73,70 @@ async function sendVerificationEmail(user, link) {
   return { delivered: true };
 }
 
-module.exports = { sendVerificationEmail, verificationEmail, smtpConfigured };
+async function sendStyleConsultationNotification(consultation) {
+  if (!smtpConfigured() || !env.EXPERT_EMAIL) {
+    throw new Error("Expert consultation email is not configured.");
+  }
+  const name = escapeHtml(consultation.customerName);
+  const email = escapeHtml(consultation.customerEmail);
+  const style = escapeHtml(consultation.styleName);
+  const question = escapeHtml(consultation.question);
+  const consultationLink = `${env.FRONTEND_URL.replace(/\/+$/, "")}/expert/consultations`;
+  await getTransport().sendMail({
+    from: env.MAIL_FROM || env.SMTP_USER,
+    to: env.EXPERT_EMAIL,
+    subject: `New grooming consultation request: ${consultation.styleName}`,
+    text: [
+      `A consultation request was submitted for ${consultation.styleName} (${consultation.category}).`,
+      `From: ${consultation.customerName} <${consultation.customerEmail}>`,
+      "",
+      consultation.question,
+      "",
+      `Expert portal: ${consultationLink}`
+    ].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#26382d">
+      <h2>New grooming consultation</h2>
+      <p><strong>Style:</strong> ${style} (${escapeHtml(consultation.category)})</p>
+      <p><strong>From:</strong> ${name} &lt;${email}&gt;</p>
+      <p style="white-space:pre-wrap">${question}</p>
+      <p><a href="${escapeHtml(consultationLink)}">Open the expert response portal</a></p>
+    </div>`
+  });
+  return { delivered: true };
+}
+
+async function sendStyleConsultationResponse(consultation) {
+  if (!smtpConfigured()) {
+    throw new Error("Consultation response email is not configured.");
+  }
+  const name = escapeHtml(consultation.customerName);
+  const style = escapeHtml(consultation.styleName);
+  const response = escapeHtml(consultation.expertResponse);
+  await getTransport().sendMail({
+    from: env.MAIL_FROM || env.SMTP_USER,
+    to: consultation.customerEmail,
+    subject: `Expert feedback on ${consultation.styleName}`,
+    text: [
+      `Hi ${consultation.customerName},`,
+      "",
+      `Your grooming expert has replied about ${consultation.styleName}:`,
+      "",
+      consultation.expertResponse
+    ].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#26382d">
+      <h2>Your expert feedback is ready</h2>
+      <p>Hi ${name}, here is the response about <strong>${style}</strong>:</p>
+      <p style="white-space:pre-wrap">${response}</p>
+      <p>You can also find this feedback in your Trimmer style studio.</p>
+    </div>`
+  });
+  return { delivered: true };
+}
+
+module.exports = {
+  sendStyleConsultationNotification,
+  sendStyleConsultationResponse,
+  sendVerificationEmail,
+  smtpConfigured,
+  verificationEmail
+};
