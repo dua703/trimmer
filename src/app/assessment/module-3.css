@@ -1001,3 +1001,641 @@
   .assessment-page .ga-step-actions .submit-button,
   .assessment-page .ga-step-actions .secondary-button { width: 100%; }
 }
+
+.assessment-page .ga-style-studio {
+  --style-ink: #26382d;
+  --style-muted: #68786d;
+  --style-sage: #6f8c72;
+  --style-sage-dark: #385840;
+  --style-pale: #edf2e9;
+  --style-line: #dce5d8;
+  display: grid;
+  gap: 22px;
+  color: var(--style-ink);
+}
+.assessment-page .ga-style-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.assessment-page .ga-style-heading h2,
+.assessment-page .ga-style-results-top h3 {
+  margin: 8px 0 0;
+  color: var(--style-ink);
+  font: 600 clamp(30px, 4vw, 44px)/1.04 "Cormorant Garamond", Georgia, serif;
+}
+.assessment-page .ga-style-heading .eyebrow,
+.assessment-page .ga-style-section-heading .eyebrow,
+.assessment-page .ga-style-card .eyebrow {
+  color: var(--style-sage);
+}
+.assessment-page .ga-style-heading .form-intro { max-width: 56ch; }
+.assessment-page .ga-style-expert-link {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--style-sage);
+  color: var(--style-sage-dark);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.assessment-page .ga-style-layout {
+  display: grid;
+  grid-template-columns: minmax(270px, .75fr) minmax(0, 1.45fr);
+  gap: 18px;
+  align-items: start;
+}
+.assessment-page .ga-style-form,
+.assessment-page .ga-style-results,
+.assessment-page .ga-style-saved,
+.assessment-page .ga-style-consult {
+  min-width: 0;
+  border: 1px solid var(--style-line);
+  border-radius: 22px;
+  background: #fffefa;
+  box-shadow: 0 14px 34px #26382d0c;
+}
+.assessment-page .ga-style-form {
+  display: grid;
+  gap: 15px;
+  padding: 20px;
+}
+.assessment-page .ga-style-form-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.assessment-page .ga-style-step {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--style-pale);
+  color: var(--style-sage-dark);
+  font: 600 22px/1 "Cormorant Garamond", Georgia, serif;
+}
+.assessment-page .ga-style-form-heading h3,
+.assessment-page .ga-style-section-heading h4,
+.assessment-page .ga-style-saved h4,
+.assessment-page .ga-style-consult h4 {
+  margin: 0;
+  color: var(--style-ink);
+  font: 600 25px/1.1 "Cormorant Garamond", Georgia, serif;
+}
+.assessment-page .ga-style-form-heading p {
+  margin: 4px 0 0;
+  color: var(--style-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.assessment-page .ga-style-upload {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 166px;
+  overflow: hidden;
+  border: 1px dashed #9fb49b;
+  border-radius: 18px;
+  padding: 18px;
+  background: linear-gradient(145deg, #f8faf5, #edf2e9);
+  color: var(--style-ink);
+  cursor: pointer;
+  text-align: center;
+}
+.assessment-page .ga-style-upload-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  color: var(--style-sage-dark);
+  font-size: 24px;
+  line-height: 1;
+}
+.assessment-page .ga-style-upload strong { font-size: 12px; }
+.assessment-page .ga-style-upload > span:last-of-type {
+  color: var(--style-muted);
+  font-size: 10px;
+}
+.assessment-page .ga-style-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.assessment-page .ga-style-upload-preview {
+  width: 88px;
+  height: 104px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.assessment-page .ga-style-camera-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.assessment-page .ga-style-camera-text {
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--style-sage-dark);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assessment-page .ga-style-profile-readout {
+  display: grid;
+  gap: 3px;
+  border-left: 3px solid var(--style-sage);
+  padding: 8px 11px;
+  background: #f5f7f1;
+}
+.assessment-page .ga-style-profile-readout span,
+.assessment-page .ga-style-detected span {
+  color: var(--style-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.assessment-page .ga-style-profile-readout strong {
+  color: var(--style-ink);
+  font-size: 12px;
+}
+.assessment-page .ga-style-profile-readout small,
+.assessment-page .ga-style-profile-note {
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.assessment-page .ga-style-field-grid { display: grid; gap: 10px; }
+.assessment-page .ga-style-field-grid .field { gap: 5px; }
+.assessment-page .ga-style-field-grid .field span,
+.assessment-page .ga-style-consult-form .field span { color: var(--style-ink); font-size: 11px; }
+.assessment-page .ga-style-field-grid select,
+.assessment-page .ga-style-consult-form select,
+.assessment-page .ga-style-consult-form textarea {
+  border-color: var(--style-line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--style-ink);
+}
+.assessment-page .ga-style-consent {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.assessment-page .ga-style-consent input { margin-top: 2px; accent-color: var(--style-sage-dark); }
+.assessment-page .ga-style-primary,
+.assessment-page .ga-style-secondary {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--style-sage-dark);
+  border-radius: 999px;
+  padding: 0 18px;
+  background: var(--style-sage-dark);
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background .16s ease, transform .16s ease, opacity .16s ease;
+}
+.assessment-page .ga-style-primary:hover { transform: translateY(-1px); background: #2d4934; }
+.assessment-page .ga-style-primary:disabled,
+.assessment-page .ga-style-secondary:disabled { cursor: not-allowed; opacity: .5; }
+.assessment-page .ga-style-secondary {
+  min-height: 36px;
+  background: white;
+  color: var(--style-sage-dark);
+}
+.assessment-page .ga-style-disclaimer,
+.assessment-page .ga-style-method {
+  margin: 0;
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.assessment-page .ga-style-results { padding: 20px; }
+.assessment-page .ga-style-results-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.assessment-page .ga-style-results-top h3 { font-size: 29px; }
+.assessment-page .ga-style-history-select {
+  display: grid;
+  min-width: 160px;
+  gap: 4px;
+  color: var(--style-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.assessment-page .ga-style-history-select select {
+  height: 36px;
+  border: 1px solid var(--style-line);
+  border-radius: 10px;
+  padding: 0 9px;
+  background: white;
+  color: var(--style-ink);
+  font-size: 11px;
+}
+.assessment-page .ga-style-empty {
+  display: grid;
+  min-height: 310px;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  border: 1px dashed var(--style-line);
+  border-radius: 18px;
+  padding: 24px;
+  background: #f8faf5;
+  text-align: center;
+}
+.assessment-page .ga-style-empty > span { color: var(--style-sage); font-size: 32px; }
+.assessment-page .ga-style-empty strong { font: 600 25px/1.1 "Cormorant Garamond", Georgia, serif; }
+.assessment-page .ga-style-empty p,
+.assessment-page .ga-style-muted {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--style-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.assessment-page .ga-style-detected {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.assessment-page .ga-style-detected > div {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  border-radius: 13px;
+  padding: 10px;
+  background: var(--style-pale);
+}
+.assessment-page .ga-style-detected strong {
+  overflow-wrap: anywhere;
+  color: var(--style-ink);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.assessment-page .ga-style-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 21px 0 10px;
+}
+.assessment-page .ga-style-section-heading h4 { margin-top: 4px; font-size: 24px; }
+.assessment-page .ga-style-beard-heading { margin-top: 25px; }
+.assessment-page .ga-style-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.assessment-page .ga-style-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--style-line);
+  border-radius: 16px;
+  background: white;
+}
+.assessment-page .ga-style-image-wrap {
+  position: relative;
+  height: 180px;
+  overflow: hidden;
+  background: var(--style-pale);
+}
+.assessment-page .ga-style-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  transition: transform .3s ease;
+}
+.assessment-page .ga-style-card:hover .ga-style-image { transform: scale(1.035); }
+.assessment-page .ga-style-rank,
+.assessment-page .ga-style-score {
+  position: absolute;
+  top: 9px;
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  border: 1px solid #ffffff99;
+  border-radius: 999px;
+  padding: 0 9px;
+  background: #fffef1e8;
+  color: var(--style-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+.assessment-page .ga-style-rank { left: 9px; }
+.assessment-page .ga-style-score { right: 9px; background: #e6efe1f2; color: var(--style-sage-dark); }
+.assessment-page .ga-style-card-copy { display: grid; gap: 6px; padding: 12px; }
+.assessment-page .ga-style-card-copy .eyebrow { font-size: 8px; letter-spacing: .14em; }
+.assessment-page .ga-style-card-copy h5 {
+  margin: 0;
+  color: var(--style-ink);
+  font: 600 22px/1 "Cormorant Garamond", Georgia, serif;
+}
+.assessment-page .ga-style-card-copy > p {
+  margin: 0;
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.assessment-page .ga-style-card-copy > .ga-style-reason { color: var(--style-sage-dark); }
+.assessment-page .ga-style-details {
+  border-top: 1px solid var(--style-line);
+  padding-top: 7px;
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.assessment-page .ga-style-details summary { color: var(--style-sage-dark); cursor: pointer; font-weight: 700; }
+.assessment-page .ga-style-details p { margin: 6px 0 0; }
+.assessment-page .ga-style-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 3px;
+}
+.assessment-page .ga-style-card-actions form { display: contents; }
+.assessment-page .ga-style-heart,
+.assessment-page .ga-style-text-button,
+.assessment-page .ga-style-compare-check {
+  display: inline-flex;
+  min-height: 29px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--style-line);
+  border-radius: 999px;
+  padding: 0 9px;
+  background: #fff;
+  color: var(--style-sage-dark);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.assessment-page .ga-style-text-button { border-color: transparent; background: var(--style-pale); }
+.assessment-page .ga-style-compare-check { gap: 4px; cursor: pointer; }
+.assessment-page .ga-style-compare-check input { accent-color: var(--style-sage-dark); }
+.assessment-page .ga-style-compare-check input:disabled { cursor: not-allowed; }
+.assessment-page .ga-style-inline-error { display: block; color: var(--danger); font-size: 10px; }
+.assessment-page .ga-style-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  border-top: 1px solid var(--style-line);
+  padding-top: 12px;
+  color: var(--style-muted);
+  font-size: 11px;
+}
+.assessment-page .ga-style-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.assessment-page .ga-style-comparison article {
+  display: grid;
+  gap: 5px;
+  border: 1px solid var(--style-line);
+  border-radius: 13px;
+  padding: 10px;
+  color: var(--style-ink);
+  font-size: 11px;
+}
+.assessment-page .ga-style-comparison img { width: 100%; height: 100px; border-radius: 8px; object-fit: cover; }
+.assessment-page .ga-style-comparison span { color: var(--style-sage-dark); font-weight: 700; }
+.assessment-page .ga-style-comparison p { margin: 0; color: var(--style-muted); font-size: 10px; line-height: 1.5; }
+.assessment-page .ga-style-method { margin-top: 13px; }
+.assessment-page .ga-style-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+.assessment-page .ga-style-saved,
+.assessment-page .ga-style-consult { padding: 18px; }
+.assessment-page .ga-style-section-heading > span { color: var(--style-muted); font-size: 10px; }
+.assessment-page .ga-style-favorites { display: grid; gap: 8px; margin-top: 14px; }
+.assessment-page .ga-style-favorites article {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--style-line);
+  border-radius: 12px;
+  padding: 7px;
+}
+.assessment-page .ga-style-favorites img { width: 48px; height: 54px; border-radius: 8px; object-fit: cover; }
+.assessment-page .ga-style-favorites article > div { display: grid; gap: 3px; }
+.assessment-page .ga-style-favorites article > div span { color: var(--style-muted); font-size: 9px; text-transform: uppercase; }
+.assessment-page .ga-style-favorites article > div strong { color: var(--style-ink); font-size: 12px; }
+.assessment-page .ga-style-favorites form { display: contents; }
+.assessment-page .ga-style-icon-button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--style-pale);
+  color: var(--style-sage-dark);
+  cursor: pointer;
+  font-size: 20px;
+}
+.assessment-page .ga-style-consult > .ga-style-muted { margin-top: 10px; }
+.assessment-page .ga-style-fee {
+  margin: 12px 0 0;
+  color: var(--style-sage-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+.assessment-page .ga-style-payment-options {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--style-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.assessment-page .ga-style-consult-form { display: grid; gap: 10px; margin-top: 13px; }
+.assessment-page .ga-style-consult-form .field { gap: 5px; }
+.assessment-page .ga-style-consult-form textarea { min-height: 84px; }
+.assessment-page .ga-style-warning {
+  border: 1px solid #e6d9a8;
+  border-radius: 11px;
+  padding: 10px;
+  background: #fff9e9;
+  color: #705c28;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.assessment-page .ga-style-consult-history {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  border-top: 1px solid var(--style-line);
+  padding-top: 12px;
+}
+.assessment-page .ga-style-consult-history h5 {
+  margin: 0;
+  color: var(--style-ink);
+  font-size: 12px;
+}
+.assessment-page .ga-style-consult-history article {
+  display: grid;
+  gap: 5px;
+  border-radius: 10px;
+  padding: 9px;
+  background: #f5f7f1;
+}
+.assessment-page .ga-style-consult-history article > div { display: flex; justify-content: space-between; gap: 8px; }
+.assessment-page .ga-style-consult-history article strong { color: var(--style-ink); font-size: 11px; }
+.assessment-page .ga-style-consult-history article span { color: var(--style-sage-dark); font-size: 10px; }
+.assessment-page .ga-style-consult-history article p { margin: 0; color: var(--style-muted); font-size: 10px; line-height: 1.5; }
+
+.expert-portal {
+  min-height: 100dvh;
+  background: linear-gradient(155deg, #f6f8f2, #edf2e9 55%, #f8f8f1);
+  color: #26382d;
+}
+.expert-portal-shell { min-height: 100dvh; }
+.expert-portal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #dce5d8;
+  padding: 19px max(24px, calc((100vw - 1120px) / 2));
+  background: #fffefa;
+}
+.expert-portal-brand {
+  color: #26382d;
+  font: 600 30px/1 "Cormorant Garamond", Georgia, serif;
+  text-decoration: none;
+}
+.expert-portal-brand span {
+  margin-left: 7px;
+  color: #6f8c72;
+  font: 700 9px/1 Arial, sans-serif;
+  letter-spacing: .18em;
+}
+.expert-portal-header > p { margin: 0; color: #6f8c72; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.expert-portal-content { width: min(100% - 32px, 860px); margin: 0 auto; padding: 54px 0 72px; }
+.expert-portal-content > .eyebrow { color: #6f8c72; }
+.expert-portal-content h1 { margin: 8px 0; color: #26382d; font: 600 clamp(38px, 6vw, 58px)/1 "Cormorant Garamond", Georgia, serif; }
+.expert-portal-intro { max-width: 56ch; color: #68786d; font-size: 14px; line-height: 1.7; }
+.expert-access-form { display: flex; align-items: flex-end; gap: 10px; margin-top: 24px; }
+.expert-access-form label,
+.expert-response-form label { display: grid; flex: 1; gap: 7px; color: #26382d; font-size: 12px; font-weight: 700; }
+.expert-access-form input,
+.expert-response-form textarea {
+  width: 100%;
+  border: 1px solid #dce5d8;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fffefa;
+  color: #26382d;
+  font: inherit;
+}
+.expert-access-form button,
+.expert-response-form button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 20px;
+  background: #385840;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.expert-access-form button:disabled,
+.expert-response-form button:disabled { cursor: wait; opacity: .65; }
+.expert-inbox { display: grid; gap: 14px; margin-top: 34px; }
+.expert-inbox-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.expert-inbox-heading h2 { margin: 0; font: 600 30px/1 "Cormorant Garamond", Georgia, serif; }
+.expert-inbox-heading span { color: #6f8c72; font-size: 11px; font-weight: 700; }
+.expert-empty {
+  border: 1px dashed #cbd9c6;
+  border-radius: 16px;
+  padding: 24px;
+  color: #68786d;
+  text-align: center;
+}
+.expert-request-card {
+  display: grid;
+  gap: 10px;
+  border: 1px solid #dce5d8;
+  border-radius: 18px;
+  padding: 20px;
+  background: #fffefa;
+  box-shadow: 0 12px 30px #26382d0b;
+}
+.expert-request-card > header { display: flex; justify-content: space-between; gap: 12px; }
+.expert-request-card h3 { margin: 7px 0 0; font: 600 26px/1 "Cormorant Garamond", Georgia, serif; }
+.expert-request-card time { color: #68786d; font-size: 10px; }
+.expert-status {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #fff1d7;
+  color: #755e28;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.expert-status.responded { background: #edf2e9; color: #385840; }
+.expert-request-customer { margin: 0; color: #68786d; font-size: 11px; }
+.expert-request-customer a { color: #385840; }
+.expert-request-question {
+  margin: 0;
+  border-left: 3px solid #9db39a;
+  padding: 10px 12px;
+  background: #f5f7f1;
+  color: #26382d;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.expert-request-fee { margin: 0; color: #68786d; font-size: 10px; }
+.expert-response-form { display: grid; gap: 9px; }
+.expert-response-form textarea { resize: vertical; line-height: 1.5; }
+@media (max-width: 1080px) {
+  .assessment-page .ga-style-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .assessment-page .ga-style-heading { align-items: flex-start; flex-direction: column; }
+  .assessment-page .ga-style-lower-grid { grid-template-columns: 1fr; }
+  .expert-portal-content { padding-top: 36px; }
+}
+@media (max-width: 560px) {
+  .assessment-page .ga-style-cards { grid-template-columns: 1fr; }
+  .assessment-page .ga-style-image-wrap { height: 230px; }
+  .assessment-page .ga-style-detected { grid-template-columns: 1fr; }
+  .assessment-page .ga-style-results-top { align-items: flex-start; flex-direction: column; }
+  .assessment-page .ga-style-history-select { width: 100%; }
+  .expert-access-form { align-items: stretch; flex-direction: column; }
+  .expert-request-card > header { flex-direction: column; }
+  .expert-portal-header { padding-right: 16px; padding-left: 16px; }
+}

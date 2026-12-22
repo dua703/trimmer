@@ -6,6 +6,13 @@ import {
   getGroomingAssessmentStatistics,
   getGroomingAssessments,
 } from "@/lib/grooming-assessment";
+import { getProfile } from "@/lib/profile";
+import {
+  getConsultationConfig,
+  getStyleConsultations,
+  getStyleFavorites,
+  getStyleRecommendations,
+} from "@/lib/style-recommendations";
 import { GroomingAssessmentDashboard } from "./grooming-assessment-dashboard";
 import "./module-3.css";
 
@@ -22,11 +29,29 @@ async function Assessment() {
 
   let assessments;
   let statistics;
+  let profileResult;
+  let styleRecommendations;
+  let styleFavorites;
+  let styleConsultations;
+  let consultationConfig;
 
   try {
-    [assessments, statistics] = await Promise.all([
+    [
+      assessments,
+      statistics,
+      profileResult,
+      styleRecommendations,
+      styleFavorites,
+      styleConsultations,
+      consultationConfig,
+    ] = await Promise.all([
       getGroomingAssessments(),
       getGroomingAssessmentStatistics(),
+      getProfile(),
+      getStyleRecommendations(),
+      getStyleFavorites(),
+      getStyleConsultations(),
+      getConsultationConfig(),
     ]);
   } catch (error) {
     if (isRedirectError(error)) {
@@ -39,7 +64,15 @@ async function Assessment() {
     );
   }
 
-  if (!assessments || !statistics) {
+  if (
+    !assessments ||
+    !statistics ||
+    !profileResult ||
+    !styleRecommendations ||
+    !styleFavorites ||
+    !styleConsultations ||
+    !consultationConfig
+  ) {
     redirect("/");
   }
 
@@ -48,6 +81,12 @@ async function Assessment() {
       <GroomingAssessmentDashboard
         assessments={assessments}
         statistics={statistics}
+        styleRecommendations={styleRecommendations}
+        styleFavorites={styleFavorites}
+        styleConsultations={styleConsultations}
+        consultationConfig={consultationConfig}
+        faceShape={profileResult.profile.groomingProfile.faceShape}
+        profileHairType={profileResult.profile.groomingProfile.hairType}
       />
     </main>
   );

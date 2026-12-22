@@ -19,7 +19,18 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional().default(""),
   SMTP_PASS: z.string().optional().default(""),
   MAIL_FROM: z.string().optional().default(""),
-  EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().positive().default(24)
+  EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().positive().default(24),
+  EXPERT_EMAIL: z.string().email().or(z.literal("")).default(""),
+  EXPERT_PORTAL_TOKEN: z.string().refine((value) => !value || value.length >= 32, {
+    message: "Must be at least 32 characters when configured."
+  }).default(""),
+  CONSULTATION_FEE_AMOUNT: z.coerce.number().finite().min(0).max(1000000).default(0),
+  CONSULTATION_FEE_CURRENCY: z.enum(["USD", "PKR", "GBP", "EUR"]).default("USD"),
+  CONSULTATION_PAYMENT_OPTIONS: z.string().max(500).refine(
+    (value) => value.split("|").every((option) => option.trim().length <= 120),
+    { message: "Each payment option must be 120 characters or fewer." }
+  )
+    .default("Payment details will be shared after your request is accepted.")
 });
 
 const result = envSchema.safeParse(process.env);
