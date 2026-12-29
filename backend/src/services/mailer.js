@@ -4,7 +4,19 @@ const { env } = require("../config/env");
 let transport;
 
 function smtpConfigured() {
-  return Boolean(env.SMTP_USER && env.SMTP_PASS);
+  return Boolean(env.GMAIL_SCRIPT_URL || (env.SMTP_USER && env.SMTP_PASS));
+}
+
+async function sendViaHttpsRelay({ to, replyTo, subject, text, html }) {
+  const response = await fetch(env.GMAIL_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ to, replyTo, subject, text, html }),
+    redirect: "follow"
+  });
+  if (!response.ok) {
+    throw new Error(`HTTPS mail relay failed with status ${response.status}`);
+  }
 }
 
 function getTransport() {
@@ -68,6 +80,15 @@ async function sendVerificationEmail(user, link) {
   }
 
   const message = verificationEmail(user.firstName, link);
+  if (env.GMAIL_SCRIPT_URL) {
+    await sendViaHttpsRelay({
+      to: user.email,
+      subject: message.subject,
+      text: message.text,
+      html: message.html
+    });
+    return { delivered: true };
+  }
   await getTransport().sendMail({
     from: env.MAIL_FROM || env.SMTP_USER,
     to: user.email,
@@ -143,6 +164,16 @@ async function sendExpertEnquiry(enquiry) {
 
   const message = expertEnquiryEmail(enquiry);
   try {
+    if (env.GMAIL_SCRIPT_URL) {
+      await sendViaHttpsRelay({
+        to: env.EXPERT_EMAIL,
+        replyTo: enquiry.email,
+        subject: message.subject,
+        text: message.text,
+        html: message.html
+      });
+      return { delivered: true };
+    }
     const info = await getTransport().sendMail({
       from: env.MAIL_FROM || env.SMTP_USER,
       to: env.EXPERT_EMAIL,

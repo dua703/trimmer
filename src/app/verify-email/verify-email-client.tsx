@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { resendVerification, verifyEmail } from "@/lib/auth-contract";
+import { BrandTransition } from "@/components/brand-transition";
 
 type Status = "pending" | "success" | "error";
 
@@ -42,76 +43,44 @@ export function VerifyEmailClient() {
         : "Could not verify your email";
 
   return (
-    <main
-      className="flex min-h-dvh items-center justify-center px-6 py-16"
-      style={{ backgroundColor: "#FFF6EF" }}
+    <BrandTransition
+      kicker="Email verification"
+      title={title}
+      message={status === "pending" ? "Confirming your verification link…" : message}
+      busy={status === "pending"}
     >
-      <section className="w-full max-w-[440px] rounded-[2rem] border border-line bg-white/80 p-8 shadow-[0_20px_60px_rgba(59,36,54,0.06)]">
-        <p
-          className="text-sm tracking-[0.26em] uppercase"
-          style={{ color: "#C45C6A" }}
-        >
-          Email verification
-        </p>
-        <h1
-          className="mt-4 font-serif text-4xl leading-tight"
-          style={{ color: "#4A2040" }}
-        >
-          {title}
-        </h1>
-        <p
-          className="mt-3 text-[15px] leading-7"
-          style={{ color: "#7A534C" }}
-          role="status"
-        >
-          {status === "pending" ? "One moment…" : message}
-        </p>
+      {status === "success" ? (
+        <Link className="brand-transition-action" href="/">
+          Sign in
+        </Link>
+      ) : null}
 
-        {status === "success" ? (
-          <Link
-            href="/"
-            className="mt-8 flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold"
-            style={{ backgroundColor: "#4A2040", color: "#FFF6EF" }}
-          >
-            Sign in
-          </Link>
-        ) : null}
-
-        {status === "error" ? (
-          <form action={resendAction} className="mt-6 space-y-3">
-            <label className="block text-sm text-muted" htmlFor="resend-email">
-              Request a new link
-            </label>
-            <input
-              id="resend-email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="you@example.com"
-              className="h-12 w-full rounded-full border border-line bg-white px-5 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={resending}
-              className="flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold disabled:opacity-60"
-              style={{ backgroundColor: "#4A2040", color: "#FFF6EF" }}
-            >
-              {resending ? "Sending…" : "Resend verification email"}
-            </button>
-            {resendState?.message ? (
-              <p className="text-sm text-muted" role="status">
-                {resendState.message}
-              </p>
-            ) : null}
-            {resendState?.error ? (
-              <p className="text-sm text-danger" role="alert">
-                {resendState.error}
-              </p>
-            ) : null}
-          </form>
-        ) : null}
-      </section>
-    </main>
+      {status === "error" ? (
+        <form action={resendAction} className="brand-transition-form">
+          <label htmlFor="resend-email">Request a new link</label>
+          <input
+            id="resend-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@example.com"
+          />
+          <button className="brand-transition-action" type="submit" disabled={resending}>
+            {resending ? "Sending…" : "Resend verification email"}
+          </button>
+          {resendState?.message ? (
+            <p className="brand-transition-note" role="status">
+              {resendState.message}
+            </p>
+          ) : null}
+          {resendState?.error ? (
+            <p className="brand-transition-alert" role="alert">
+              {resendState.error}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+    </BrandTransition>
   );
 }

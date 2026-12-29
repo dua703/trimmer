@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isRedirectError } from "@/lib/backend";
 import { getProfile } from "@/lib/profile";
+import { BrandTransition } from "@/components/brand-transition";
 import { FaceAnalysisClient } from "./face-analysis-client";
 import { FaceAnalysisShell } from "./face-analysis-shell";
 import "../dashboard/module-2.css";
@@ -58,10 +59,9 @@ async function FaceAnalysis() {
 
 function FaceAnalysisFallback() {
   return (
-    <main className="dashboard-shell profile-page face-analysis-page">
-      <FaceAnalysisShell>
-        <p className="face-analysis-loading">Loading face analysis…</p>
-      </FaceAnalysisShell>
-    </main>
+    <BrandTransition
+      title="Face Atelier"
+      message="Preparing your Face Atelier…"
+    />
   );
 }

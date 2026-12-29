@@ -7,6 +7,7 @@ process.env.FRONTEND_URL = "http://localhost:3001";
 // No SMTP credentials: the mailer prints the verification link instead of sending.
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
+delete process.env.GMAIL_SCRIPT_URL;
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

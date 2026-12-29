@@ -7,6 +7,7 @@ import { getAccessToken } from "@/lib/auth-session";
 import { isRedirectError } from "@/lib/backend";
 import { prisma } from "@/lib/prisma";
 import { getAssessments, getProfile } from "@/lib/profile";
+import { BrandTransition } from "@/components/brand-transition";
 import { ProfileManager } from "./profile-manager";
 import "./module-2.css";
 
@@ -137,8 +138,9 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function DashboardFallback() {
   return (
-    <main className="min-h-full bg-cream px-6 py-16 text-muted">
-      Loading your profile…
-    </main>
+    <BrandTransition
+      title="Your profile"
+      message="Getting your profile ready…"
+    />
   );
 }

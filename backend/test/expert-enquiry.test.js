@@ -6,6 +6,7 @@ process.env.RECOVERY_KEY_SECRET ||= "test-recovery-secret-with-more-than-thirty-
 process.env.EXPERT_EMAIL = "expert@example.com";
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
+delete process.env.GMAIL_SCRIPT_URL;
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

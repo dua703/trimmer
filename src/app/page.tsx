@@ -12,6 +12,7 @@ import {
   isGoogleAuthConfigured,
 } from "@/lib/auth-api";
 import { isRedirectError } from "@/lib/backend";
+import { BrandTransition } from "@/components/brand-transition";
 
 export default function Home({
   searchParams,
@@ -76,11 +77,9 @@ async function HomeGate({
 
 function LandingFallback() {
   return (
-    <div className="min-h-dvh lg:flex" style={{ backgroundColor: "#FFF6EF" }}>
-      <div className="min-h-[52vh] lg:min-h-dvh lg:w-[47%]" style={{ backgroundColor: "#4A2040" }} />
-      <div className="flex flex-1 items-center justify-center px-6 py-16 text-muted">
-        Preparing your space…
-      </div>
-    </div>
+    <BrandTransition
+      title="Welcome to Trimmer"
+      message="Preparing your space…"
+    />
   );
 }
