@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isRedirectError } from "@/lib/backend";
 import { getProfile } from "@/lib/profile";
+import { BrandTransition } from "@/components/brand-transition";
 import { StyleStudioClient } from "./style-studio-client";
 import "../dashboard/module-2.css";
 import "./style-studio.css";
@@ -51,8 +52,9 @@ async function StyleStudio() {
 
 function StyleStudioFallback() {
   return (
-    <main className="dashboard-shell profile-page style-studio-page">
-      <p className="form-intro">Getting your Style Studio ready…</p>
-    </main>
+    <BrandTransition
+      title="Style Studio"
+      message="Getting your Style Studio ready…"
+    />
   );
 }

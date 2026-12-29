@@ -27,6 +27,11 @@ const FaceAtelierStage = dynamic(
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxBytes = 5 * 1024 * 1024;
 const liveScanIntervalMs = 2000;
+type FacingMode = "user" | "environment";
+
+function stopTracks(media: MediaStream | null | undefined) {
+  media?.getTracks().forEach((track) => track.stop());
+}
 const faceShapes: Array<{ shape: FaceShape; note: string }> = [
   { shape: "Oval", note: "Balanced length and width" },
   { shape: "Round", note: "Soft, equal contours" },
@@ -77,6 +82,7 @@ export function FaceAnalysisClient({
   const [previewUrl, setPreviewUrl] = useState<string>();
   const [consented, setConsented] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [facingMode, setFacingMode] = useState<FacingMode>("user");
   const [cameraError, setCameraError] = useState<string>();
   const [clientError, setClientError] = useState<string>();
 
@@ -89,6 +95,7 @@ export function FaceAnalysisClient({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const lastLiveFrameRef = useRef<File | null>(null);
   const router = useRouter();
 
@@ -128,14 +135,19 @@ export function FaceAnalysisClient({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (video) {
-      video.srcObject = stream;
-      if (stream) {
-        video.play().catch(() => {});
-      }
+    if (!video) return;
+    video.srcObject = stream;
+    if (stream) {
+      void video.play().catch(() => {
+        setCameraError("Camera preview could not start. Try again or upload a photo.");
+      });
     }
-    return () => stream?.getTracks().forEach((track) => track.stop());
   }, [stream]);
+
+  useEffect(() => () => {
+    stopTracks(streamRef.current);
+    streamRef.current = null;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -253,6 +265,7 @@ export function FaceAnalysisClient({
     }
     setClientError(undefined);
     setLiveSaveState(undefined);
+    stopCamera();
     setSelectedFile(file);
     setPreviewUrl((current) => {
       if (current) URL.revokeObjectURL(current);
@@ -260,7 +273,33 @@ export function FaceAnalysisClient({
     });
   }
 
-  async function startCamera() {
+  function stopCamera() {
+    stopTracks(streamRef.current);
+    streamRef.current = null;
+    setStream(null);
+    setLiveScanning(false);
+    setLivePaused(false);
+    setLiveHint(undefined);
+    setLiveResult(null);
+    lastLiveFrameRef.current = null;
+  }
+
+  function removePhoto() {
+    stopCamera();
+    setClientError(undefined);
+    setCameraError(undefined);
+    setLiveSaveState(undefined);
+    setSelectedFile(null);
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return undefined;
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  async function startCamera(mode: FacingMode = facingMode) {
     setCameraError(undefined);
     setLiveHint(undefined);
     setLivePaused(false);
@@ -269,28 +308,44 @@ export function FaceAnalysisClient({
       setCameraError("Camera capture is not available in this browser. Upload a photo instead.");
       return;
     }
+    stopTracks(streamRef.current);
+    streamRef.current = null;
+    setStream(null);
     try {
       const nextStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
-          facingMode: "user",
+          facingMode: { ideal: mode },
           width: { ideal: 960 },
           height: { ideal: 720 },
         },
       });
+      streamRef.current = nextStream;
+      setFacingMode(mode);
       setStream(nextStream);
     } catch {
+      streamRef.current = null;
+      setStream(null);
       setCameraError("Camera access was unavailable. Check your browser permission or upload a photo.");
     }
   }
 
-  function stopCamera() {
-    setStream(null);
-    setLiveScanning(false);
-    setLivePaused(false);
-    setLiveHint(undefined);
-    setLiveResult(null);
-    lastLiveFrameRef.current = null;
+  async function capturePhoto() {
+    const video = videoRef.current;
+    const live = streamRef.current;
+    if (!video || !live) {
+      setCameraError("Open the camera before taking a photo.");
+      return;
+    }
+    if (video.srcObject !== live) {
+      video.srcObject = live;
+    }
+    const frame = await captureVideoFrame(video, 1280, 0.92);
+    if (!frame) {
+      setCameraError("Wait for the camera preview before taking a photo.");
+      return;
+    }
+    chooseFile(frame);
   }
 
   function saveLiveResult() {
@@ -410,6 +465,11 @@ export function FaceAnalysisClient({
               >
                 {selectedFile ? "Replace photo" : "Upload a Photo"}
               </button>
+              {previewUrl ? (
+                <button className="face-text-button" type="button" onClick={removePhoto} disabled={busy}>
+                  Remove photo
+                </button>
+              ) : null}
             </div>
           </PortraitChamber>
 
@@ -464,6 +524,22 @@ export function FaceAnalysisClient({
                     {livePaused ? "Resume scan" : "Pause scan"}
                   </button>
                   <button
+                    className="face-secondary-button"
+                    type="button"
+                    onClick={() => void capturePhoto()}
+                    disabled={busy}
+                  >
+                    Take photo
+                  </button>
+                  <button
+                    className="face-secondary-button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void startCamera(facingMode === "user" ? "environment" : "user")}
+                  >
+                    {facingMode === "user" ? "Rear camera" : "Front camera"}
+                  </button>
+                  <button
                     className="face-text-button"
                     type="button"
                     onClick={stopCamera}
@@ -476,7 +552,7 @@ export function FaceAnalysisClient({
                 <button
                   className="face-secondary-button"
                   type="button"
-                  onClick={startCamera}
+                  onClick={() => void startCamera()}
                   disabled={busy}
                 >
                   Use Camera

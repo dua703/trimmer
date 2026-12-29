@@ -1,0 +1,204 @@
+.brand-transition {
+  --bt-plum: #4a2040;
+  --bt-ivory: #fff6ef;
+  --bt-cream: #fff4ec;
+  --bt-blush: #ffe0d4;
+  --bt-coral: #c45c6a;
+  --bt-rose: #d4a07a;
+  --bt-muted: #7a534c;
+  --bt-line: #f0cfc3;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px 112px;
+  overflow: hidden;
+  background:
+    radial-gradient(920px 420px at 18% -8%, #ffd4c255, transparent 58%),
+    radial-gradient(720px 380px at 108% 8%, #c45c6a22, transparent 52%),
+    linear-gradient(180deg, var(--bt-ivory) 0%, var(--bt-blush) 48%, var(--bt-cream) 100%);
+  color: var(--bt-plum);
+}
+
+.brand-transition-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.brand-transition-glow span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+}
+
+.brand-transition-glow span:first-child {
+  top: -80px;
+  right: 12%;
+  width: 240px;
+  height: 240px;
+  background: #ffd4c24d;
+}
+
+.brand-transition-glow span:last-child {
+  bottom: -40px;
+  left: -40px;
+  width: 220px;
+  height: 220px;
+  background: #4a20401a;
+}
+
+.brand-transition-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  padding: 28px 28px 32px;
+  border: 1px solid color-mix(in srgb, var(--bt-line) 78%, var(--bt-rose));
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fffdfbd4 0%, #fff8f3c7 100%);
+  box-shadow: 0 24px 60px #3b243614;
+  backdrop-filter: blur(16px);
+  text-align: center;
+}
+
+.brand-transition-kicker {
+  margin: 0;
+  color: var(--bt-coral);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.brand-transition-scan {
+  width: min(58%, 200px);
+  margin: 18px auto 8px;
+  filter: drop-shadow(0 12px 24px #4a20401f);
+}
+
+.brand-transition h1 {
+  margin: 8px 0 0;
+  color: var(--bt-plum);
+  font: 600 clamp(28px, 5vw, 40px) / 1.12 var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.brand-transition-copy {
+  margin: 10px 0 0;
+  color: var(--bt-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.brand-transition-meter {
+  overflow: hidden;
+  height: 6px;
+  margin: 22px auto 0;
+  max-width: 220px;
+  border-radius: 999px;
+  background: #f0cfc3;
+}
+
+.brand-transition-meter span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bt-plum), var(--bt-coral), var(--bt-rose));
+  animation: brand-transition-meter 1.6s ease-in-out infinite;
+}
+
+.brand-transition-action {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bt-plum);
+  color: var(--bt-ivory);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-transition-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.brand-transition-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.brand-transition-form .brand-transition-action {
+  margin-top: 6px;
+}
+
+.brand-transition-form label {
+  color: var(--bt-muted);
+  font-size: 13px;
+}
+
+.brand-transition-form input {
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--bt-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--bt-plum);
+  font: inherit;
+  font-size: 14px;
+}
+
+.brand-transition-note {
+  margin: 0;
+  color: var(--bt-muted);
+  font-size: 13px;
+}
+
+.brand-transition-alert {
+  margin: 0;
+  color: #b4233a;
+  font-size: 13px;
+}
+
+@keyframes brand-transition-meter {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(250%); }
+}
+
+@media (max-width: 640px) {
+  .brand-transition {
+    padding: 20px 16px 108px;
+  }
+
+  .brand-transition-panel {
+    padding: 22px 20px 26px;
+    border-radius: 24px;
+  }
+
+  .brand-transition-scan {
+    width: min(64%, 168px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-transition-meter span {
+    width: 46%;
+    animation: none;
+  }
+
+  .brand-transition-scan svg animate,
+  .brand-transition-scan svg animateTransform {
+    display: none;
+  }
+}

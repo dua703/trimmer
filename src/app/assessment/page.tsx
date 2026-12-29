@@ -6,6 +6,7 @@ import {
   getGroomingAssessmentStatistics,
   getGroomingAssessments,
 } from "@/lib/grooming-assessment";
+import { BrandTransition } from "@/components/brand-transition";
 import { GroomingAssessmentDashboard } from "./grooming-assessment-dashboard";
 import "./module-3.css";
 
@@ -55,8 +56,9 @@ async function Assessment() {
 
 function AssessmentFallback() {
   return (
-    <main className="min-h-full bg-cream px-6 py-16 text-muted">
-      Loading the grooming studio…
-    </main>
+    <BrandTransition
+      title="Grooming assessment"
+      message="Preparing your grooming studio…"
+    />
   );
 }
