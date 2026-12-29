@@ -1,0 +1,709 @@
+.style-studio-page.dashboard-shell {
+  min-height: 100vh;
+  padding: 0;
+}
+
+.style-studio-page {
+  --plum: #4a2040;
+  --plum-deep: #311528;
+  --ivory: #fff6ef;
+  --cream: #fff4ec;
+  --peach: #ffd4c2;
+  --coral: #c45c6a;
+  --rose-gold: #d4a07a;
+  --champagne: #f0d5a8;
+  --muted: #7a534c;
+  --line: #f0cfc3;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 28% -12%, #ffd4c24d, transparent 58%),
+    radial-gradient(820px 420px at 100% 0%, #c45c6a1f, transparent 52%),
+    linear-gradient(180deg, #fff6ef 0%, #ffe8dc 46%, #fff4ec 100%);
+  color: var(--plum);
+}
+
+.style-studio-page .profile-layout.ss-shell {
+  min-height: 100vh;
+}
+
+.style-studio-page .profile-sidebar {
+  border-right: 1px solid #f0cfc366;
+  box-shadow: 18px 0 48px #3b243612;
+}
+
+.style-studio-page .profile-sidebar-link {
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.style-studio-page .profile-panel {
+  display: none;
+}
+
+.style-studio-page .style-studio-main {
+  position: relative;
+  isolation: isolate;
+  overflow: auto;
+  padding: 20px 24px 120px;
+}
+
+.style-studio-page .ss-depth {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.style-studio-page .ss-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+}
+
+.style-studio-page .ss-orb-a {
+  top: -120px;
+  right: 8%;
+  width: 320px;
+  height: 320px;
+  background: #ffd4c24d;
+}
+
+.style-studio-page .ss-orb-b {
+  right: -80px;
+  bottom: -40px;
+  width: 260px;
+  height: 260px;
+  background: #c45c6a22;
+}
+
+.style-studio-page .ss-orb-c {
+  display: none;
+}
+
+.style-studio-file,
+.style-studio-hidden-video {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ss-workspace {
+  position: relative;
+  z-index: 1;
+}
+
+.ss-scene {
+  display: grid;
+  gap: 16px;
+}
+
+.ss-scene-copy h2 {
+  margin: 6px 0 0;
+  color: var(--plum-deep);
+  font: 600 clamp(28px, 3.4vw, 40px) / 1.08 var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.ss-scene-copy .form-intro {
+  max-width: 62ch;
+  margin: 8px 0 0;
+}
+
+.ss-kicker {
+  margin: 0 0 8px;
+  color: var(--coral);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.ss-hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ss-studio-board {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.08fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.ss-studio-inputs,
+.ss-studio-results,
+.ss-compact-card,
+.ss-stage-frame,
+.ss-results-empty,
+.ss-consult,
+.ss-stylist-copy {
+  border: 1px solid color-mix(in srgb, var(--line) 80%, var(--rose-gold));
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdfbcc 0%, #fff8f3d9 100%);
+  box-shadow: 0 12px 28px #3b243612;
+}
+
+.ss-studio-inputs,
+.ss-studio-results {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+
+.ss-studio-results {
+  scroll-margin-top: 12px;
+  position: sticky;
+  top: 12px;
+}
+
+.ss-compact-card,
+.ss-stage-frame {
+  position: relative;
+  padding: 12px;
+}
+
+.ss-stage-frame {
+  background:
+    linear-gradient(180deg, #ffffff14, transparent 24%),
+    radial-gradient(circle at 50% 18%, #5a2a4c, #2b1224 78%);
+  color: #ffe0d4;
+}
+
+.ss-stage-frame .ss-kicker {
+  color: #f0d5a8;
+}
+
+.ss-live-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff6efe0;
+  color: var(--plum);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ss-stage-frame.is-live .ss-live-pill {
+  background: #c45c6ae8;
+  color: #fff6ef;
+}
+
+.ss-stage-well {
+  position: relative;
+  overflow: hidden;
+  height: 180px;
+  margin-top: 8px;
+  border-radius: 14px;
+  background: #14080f;
+}
+
+.ss-stage-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ss-stage-well video.ss-stage-media[hidden] {
+  display: none !important;
+}
+
+.ss-stage-media.is-camera {
+  transform: scaleX(-1);
+}
+
+.ss-guide,
+.ss-scan {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ss-guide {
+  inset: 12% 18%;
+  border: 1px dashed #f0d5a866;
+  border-radius: 46%;
+}
+
+.ss-scan {
+  left: 12%;
+  right: 12%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #f0d5a8cc, transparent);
+  animation: ss-scan 2.2s ease-in-out infinite;
+}
+
+.ss-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ss-face-compact {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.ss-face-compact img {
+  width: 64px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.ss-face-compact strong {
+  display: block;
+  font: 600 22px / 1 var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.ss-face-compact span,
+.ss-face-compact a {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ss-shape-rail,
+.ss-visual-row,
+.ss-gallery,
+.ss-spec-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.ss-shape-rail {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 10px;
+}
+
+.ss-visual-row,
+.ss-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+
+.ss-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.ss-spec-grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.ss-shape-tile,
+.ss-visual-card,
+.ss-polaroid,
+.ss-spec {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffaf7;
+  box-shadow: 0 8px 16px #3b24360c;
+  color: var(--plum);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ss-shape-tile:hover,
+.ss-visual-card:hover,
+.ss-polaroid:hover {
+  border-color: var(--rose-gold);
+  transform: translateY(-2px);
+}
+
+.ss-shape-tile.selected,
+.ss-visual-card.selected,
+.ss-spec.selected {
+  border-color: var(--plum);
+  background: var(--plum);
+  color: var(--ivory);
+  box-shadow: 0 10px 18px #4a204028;
+}
+
+.ss-shape-tile.selected strong,
+.ss-visual-card.selected span {
+  color: var(--ivory);
+}
+
+.ss-shape-tile img,
+.ss-visual-card img {
+  display: block;
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+}
+
+.ss-polaroid img,
+.ss-spec img {
+  display: block;
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+}
+
+.ss-rec-card {
+  cursor: default;
+}
+
+.ss-rec-visual {
+  position: relative;
+  background: #2b1224;
+}
+
+.ss-rec-visual img {
+  height: 160px;
+}
+
+.ss-rank,
+.ss-overlap-badge {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff6efe8;
+  color: var(--plum);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ss-rank {
+  left: 8px;
+}
+
+.ss-overlap-badge {
+  right: 8px;
+  max-width: calc(100% - 16px);
+  line-height: 1.2;
+  text-align: right;
+}
+
+.ss-overlap-copy {
+  margin: 0;
+  color: var(--plum);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ss-overlap-track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: #f0cfc3;
+}
+
+.ss-overlap-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--plum), var(--coral));
+}
+
+.ss-gallery-fav .ss-polaroid img {
+  height: 130px;
+}
+
+.ss-shape-tile strong,
+.ss-visual-card span,
+.ss-polaroid-meta,
+.ss-spec strong,
+.ss-spec span {
+  display: block;
+  padding: 6px 8px 8px;
+  font-size: 11px;
+}
+
+.ss-polaroid-meta strong,
+.ss-spec strong,
+.ss-gallery-block h3 {
+  color: var(--plum);
+  font: 600 18px / 1.1 var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.ss-polaroid-meta {
+  display: grid;
+  gap: 6px;
+}
+
+.ss-polaroid-meta span,
+.ss-spec span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ss-visual-group {
+  margin-top: 10px;
+}
+
+.ss-ghost,
+.ss-cta,
+.ss-text {
+  font: inherit;
+  cursor: pointer;
+}
+
+.ss-ghost,
+.ss-cta {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ss-ghost {
+  border: 1px solid #f0d5a866;
+  background: #fff6efe8;
+  color: var(--plum);
+}
+
+.ss-cta {
+  border: 0;
+  background: linear-gradient(165deg, #4a2040, #672b58 58%, #c45c6a);
+  color: var(--ivory);
+  box-shadow: 0 10px 20px #4a204033;
+}
+
+.ss-cta-hero {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 8px;
+}
+
+.ss-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ss-text {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--plum);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--coral);
+  text-underline-offset: 3px;
+}
+
+.ss-stage-frame .ss-ghost {
+  background: #fff6efe8;
+}
+
+.ss-stage-frame .ss-text {
+  color: #ffe0d4;
+  text-decoration-color: var(--rose-gold);
+}
+
+.ss-results-empty {
+  padding: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.ss-gallery-block {
+  display: grid;
+  gap: 8px;
+}
+
+.ss-gallery-block h3 {
+  margin: 0;
+}
+
+.ss-summary,
+.ss-compare-panel {
+  display: grid;
+  gap: 8px;
+}
+
+.ss-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ss-summary article,
+.ss-compare-bar,
+.ss-compare-panel {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffaf7;
+}
+
+.ss-summary strong,
+.ss-compare-panel strong {
+  display: block;
+  color: var(--plum);
+  font: 600 16px / 1.15 var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.ss-summary span,
+.ss-compare-panel span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ss-details {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ss-details p {
+  margin: 0;
+}
+
+.ss-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ss-compare-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--plum);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ss-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ss-compare-bar p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ss-compare-panel {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.ss-compare-panel img {
+  display: block;
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.ss-ref {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ss-stylist-hero {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden;
+}
+
+.ss-stylist-hero img {
+  display: block;
+  width: 100%;
+  min-height: 180px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.ss-stylist-copy {
+  padding: 16px;
+}
+
+.ss-consult {
+  padding: 16px;
+}
+
+.ss-consult-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.ss-topics {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  border: 0;
+  padding: 0;
+}
+
+.ss-topics label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button.ss-spec {
+  width: 100%;
+  font: inherit;
+}
+
+.style-studio-status {
+  max-width: 860px;
+  margin: 48px auto;
+  color: var(--muted);
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  font-size: 28px;
+}
+
+@keyframes ss-scan {
+  0%, 100% { top: 16%; opacity: 0.35; }
+  50% { top: 72%; opacity: 0.85; }
+}
+
+@media (max-width: 980px) {
+  .ss-studio-board,
+  .ss-stylist-hero,
+  .ss-consult-grid,
+  .ss-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .ss-studio-results {
+    position: static;
+  }
+
+  .ss-shape-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-scan,
+  .ss-shape-tile,
+  .ss-visual-card,
+  .ss-polaroid {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

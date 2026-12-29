@@ -5,8 +5,8 @@ const { rateLimit } = require("express-rate-limit");
 const { env } = require("./config/env");
 const authRoutes = require("./routes/auth");
 const assessmentRoutes = require("./routes/assessments");
+const expertRoutes = require("./routes/expert");
 const profileRoutes = require("./routes/profile");
-const styleRecommendationRoutes = require("./routes/style-recommendations");
 
 const app = express();
 
@@ -17,7 +17,7 @@ if (env.CORS_ORIGIN) {
   app.use(cors({
     origin: env.CORS_ORIGIN,
     methods: ["GET", "POST", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization", "x-expert-portal-token"]
+    allowedHeaders: ["Content-Type", "Authorization"]
   }));
 }
 app.use(express.json({ limit: "20kb" }));
@@ -46,13 +46,13 @@ app.use("/assessments", rateLimit({
   legacyHeaders: false,
   message: { error: "Too many assessment requests. Try again later." }
 }), assessmentRoutes);
-app.use("/style-recommendations", rateLimit({
+app.use("/expert", rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: 8,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { error: "Too many style requests. Try again later." }
-}), styleRecommendationRoutes);
+  message: { error: "Too many expert enquiries. Try again later." }
+}), expertRoutes);
 app.use((req, res) => res.status(404).json({ error: "Route not found." }));
 
 app.use((error, _req, res, _next) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -12,14 +13,7 @@ import type {
   GroomingAssessmentRecord,
   GroomingAssessmentStatistics
 } from "@/lib/grooming-assessment";
-import type {
-  ConsultationConfig,
-  StyleConsultation,
-  StyleFavorite,
-  StyleRecommendationRecord,
-} from "@/lib/style-recommendations";
 import { ImageDropField } from "./image-drop-field";
-import { StyleRecommendationStudio } from "./style-recommendation-studio";
 import { StudioHeroFace } from "./studio-hero-face";
 
 const categoryNames = {
@@ -29,7 +23,7 @@ const categoryNames = {
 } as const;
 
 type CategoryKey = keyof typeof categoryNames;
-type Workspace = "studio" | "manual" | "ai" | "results" | "styles";
+type Workspace = "studio" | "manual" | "ai" | "results";
 type ManualPhase = "categories" | "questions" | "review";
 
 const categoryCopy = {
@@ -74,8 +68,7 @@ const navItems: Array<{ id: Workspace; label: string }> = [
   { id: "studio", label: "Studio" },
   { id: "manual", label: "Manual Assessment" },
   { id: "ai", label: "AI Grooming Scan" },
-  { id: "results", label: "My Results" },
-  { id: "styles", label: "Style Studio" }
+  { id: "results", label: "My Results" }
 ];
 
 async function previewCreateAssessment(_state: ActionState, _formData: FormData): Promise<ActionState> {
@@ -113,22 +106,10 @@ function optionLabel(category: CategoryKey, key: string, value: string) {
 export function GroomingAssessmentDashboard({
   assessments,
   statistics,
-  styleRecommendations,
-  styleFavorites,
-  styleConsultations,
-  consultationConfig,
-  faceShape,
-  profileHairType,
   preview = false
 }: {
   assessments: GroomingAssessmentRecord[];
   statistics: GroomingAssessmentStatistics;
-  styleRecommendations: StyleRecommendationRecord[];
-  styleFavorites: StyleFavorite[];
-  styleConsultations: StyleConsultation[];
-  consultationConfig: ConsultationConfig;
-  faceShape: string | null;
-  profileHairType: string;
   preview?: boolean;
 }) {
   const [workspace, setWorkspace] = useState<Workspace>("studio");
@@ -279,11 +260,11 @@ export function GroomingAssessmentDashboard({
                   <strong>AI Grooming Scan</strong>
                   <span>Get cosmetic estimates from a photo.</span>
                 </button>
-                <button className="ga-launch ga-launch-style" type="button" onClick={() => showWorkspace("styles")}>
+                <Link className="ga-launch ga-launch-style" href="/style-studio">
                   <em>03</em>
                   <strong>Style Studio</strong>
-                  <span>Explore ranked haircut and beard ideas.</span>
-                </button>
+                  <span>Explore hairstyle and beard recommendations.</span>
+                </Link>
               </div>
               {recentAssessments[0] ? (
                 <button className="ga-recent" type="button" onClick={() => showWorkspace("results")}>
@@ -577,17 +558,6 @@ export function GroomingAssessmentDashboard({
                 <AssessmentHistoryItem assessment={assessment} key={assessment.id} preview={preview} />
               ))}</div>}
           </div>
-        </section>
-
-        <section className={`ga-workspace${workspace === "styles" ? " active" : ""}`} hidden={workspace !== "styles"}>
-          <StyleRecommendationStudio
-            initialRecommendations={styleRecommendations}
-            initialFavorites={styleFavorites}
-            consultations={styleConsultations}
-            consultationConfig={consultationConfig}
-            faceShape={faceShape}
-            profileHairType={profileHairType}
-          />
         </section>
       </div>
     </div>
