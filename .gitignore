@@ -42,6 +42,8 @@ yarn-error.log*
 # backend and AI local caches
 /backend/node_modules/
 /backend/.env
+/backend/.mongo-data/
+/.local-dev/
 /backend/uploads/
 /trimmer-ai/venv/
 /trimmer-ai/.venv/

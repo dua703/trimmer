@@ -31,6 +31,12 @@ const modules = [
     match: (path: string) => path.startsWith("/face-analysis"),
     icon: FaceIcon,
   },
+  {
+    href: "/style-studio",
+    label: "Style Studio",
+    match: (path: string) => path.startsWith("/style-studio"),
+    icon: StyleStudioIcon,
+  },
 ] as const;
 
 export function GlobalNav({ variant = "dock" }: { variant?: "dock" | "rail" }) {
@@ -39,6 +45,7 @@ export function GlobalNav({ variant = "dock" }: { variant?: "dock" | "rail" }) {
   const authenticated =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/assessment") ||
+    pathname.startsWith("/style-studio") ||
     onFaceAnalysis;
 
   if (variant === "dock" && onFaceAnalysis) {
@@ -114,6 +121,15 @@ function FaceIcon() {
       <circle cx="9" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
       <circle cx="15" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
       <path d="M9.2 15c.8 1.1 1.8 1.6 2.8 1.6s2-.5 2.8-1.6" />
+    </svg>
+  );
+}
+
+function StyleStudioIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5 13.2 8H18l-4 2.9 1.5 4.6L12 13.2 8.5 15.5 10 10.9 6 8h4.8z" />
+      <path d="M5.5 18.5h13" />
     </svg>
   );
 }

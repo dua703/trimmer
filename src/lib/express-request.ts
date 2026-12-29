@@ -1,12 +1,6 @@
 import { getAuthApiUrl } from "@/lib/auth-api";
 import { getAccessToken } from "@/lib/auth-session";
 import type { FaceAnalysisResult } from "@/lib/face-analysis";
-import type {
-  ConsultationConfig,
-  StyleConsultation,
-  StyleFavorite,
-  StyleRecommendationRecord,
-} from "@/lib/style-recommendations";
 
 type ApiError = {
   error?: string;
@@ -19,10 +13,6 @@ type ApiSuccess = {
   message?: string;
   recoveryKeys?: string[];
   faceAnalysis?: FaceAnalysisResult;
-  recommendation?: StyleRecommendationRecord;
-  favorite?: StyleFavorite;
-  consultation?: StyleConsultation;
-  consultationConfig?: ConsultationConfig;
   warning?: string;
   user?: Record<string, unknown>;
   assessment?: {
